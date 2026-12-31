@@ -67,6 +67,9 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 .cap img{height:84px;max-width:100%;object-fit:contain}
 .cap b{font-size:15px}.cap em{font-style:normal;font-size:11.5px}
 .cap strong{background:var(--ink);color:#ffd21f;border-radius:9px;padding:1px 7px;font-size:12.5px;margin:2px 0}
+.cap strong.s{background:#d81b66;color:#fff}.cap strong.l{background:#0b72b8;color:#fff}
+#sets{display:grid;gap:4px}#sets b{background:#ffd21f;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:2px 12px;font-size:14px}#sets:empty{display:none}
+#routes em{font-style:normal;font-size:12.5px;background:var(--sun);color:var(--ink);border-radius:9px;padding:1px 8px;margin-top:4px}
 .cap.t0{background:#d6f1ff}.cap.t1{background:#ffe0bd}.cap.t2{background:#ffd3e4}
 .cap.shut{align-content:center;background:#5a3f73;color:#fff}
 .cap.shut i{width:72px;height:72px;border-radius:50%;border:4px solid var(--ink);background:linear-gradient(#ff3d8b 46%,var(--ink) 46% 54%,#fff 54%);animation:capshake .5s infinite}
@@ -97,6 +100,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 #cards button{border:4px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);padding:10px 16px;text-align:left;box-shadow:0 5px 0 #0006}
 #cards button:hover{background:#fff3b8}
 #cards button.rare{background:var(--sun)}
+#cards button.only{background:#c9f7d4}#cards button.miss{background:#b9b2c6;color:#4b3a5e}.tot.no{background:#6d6480;white-space:normal}
 #cards .big{font-size:19px;display:block}
 #reroll{border:4px solid var(--ink);border-radius:16px;background:#0b72b8;color:#fff;font-size:18px;padding:8px 26px;box-shadow:0 5px 0 #0006}
 #reroll em{display:inline-block;font-style:normal;background:#ffd21f;color:var(--ink);border-radius:9px;padding:0 8px;margin-left:8px;font-size:.9em}
@@ -116,7 +120,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
  #hud,#ctl{padding:8px 12px;gap:6px}#stats .big{font-size:17px}#btns{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#help{display:none}
 }
 @media(max-height:480px){#ov.gacha{overflow:auto}.cap.on:before{display:none}}
-@media(max-height:700px){#ov h2:has(+p+#cards){font-size:22px}#ov p:has(+#cards){display:none}#cards{gap:4px}#ov:has(#cards){gap:4px;padding:4px 12px}#reroll{font-size:15px;padding:1px 18px;border-width:3px;box-shadow:none}#cards button{padding:2px 12px 4px;font-size:13.5px;line-height:1.25;border-width:3px;box-shadow:none}#cards .big{font-size:17px}.tots{margin-top:3px}.tot{padding:0 8px;font-size:13px}.tot b{font-size:16px}#ov{gap:5px;padding:4px 12px}#modes small{display:none}#modes button{padding:4px 0}#ov ol{margin:2px 0}.who{margin:3px 0 0}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:32px}#ov .note p{display:none}.cap{min-height:176px;padding:4px 3px 6px}.cap img{height:58px}.go{padding:6px 30px;font-size:21px}}
+@media(max-height:700px){#ov h2:has(+p+#cards){font-size:22px}#ov p:has(+#cards){display:none}#cards{gap:4px}#ov:has(#cards){gap:4px;padding:4px 12px}#reroll{font-size:15px;padding:1px 18px;border-width:3px;box-shadow:none}#cards button{padding:2px 12px 4px;font-size:13.5px;line-height:1.25;border-width:3px;box-shadow:none}#cards .big{font-size:17px}.tots{margin-top:3px}.tot{padding:0 8px;font-size:13px}.tot b{font-size:16px}#ov{gap:5px;padding:4px 12px}#modes small{display:none}#modes button{padding:4px 0}#ov ol{margin:2px 0}.who{margin:3px 0 0}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:32px}#ov .note p{display:none}.cap{min-height:190px;padding:3px 3px 5px;gap:1px;font-size:11px;line-height:1.2}.cap img{height:46px}.cap b{font-size:13.5px}.cap strong{font-size:11px;margin:1px 0}#sets b{font-size:12px;padding:0 9px;border-width:2px}#sets{gap:2px}#ov.gacha h2{font-size:22px;line-height:1.2}.go{padding:6px 30px;font-size:21px}}
 @media(prefers-reduced-motion:reduce){.cap.shut i,.cap.on:before,.go.beat{animation:none}#fever.on{animation:none}}
 </style>
 </head>
@@ -156,34 +160,63 @@ const CFG={
 // 難易度。選ぶと cfg の数字が上の CFG に入る。score はスコアの倍率
 const MODES=[
   {id:'normal',name:'ふつう',note:'得点が一番のびる',cfg:{castleGrow:1.5,towerHpGrow:1.17,towerDmgGrow:1.17,shortTowers:3,towerCap:7,buildMin:5,manaRegen:5,score:1,reroll:5}},
-  {id:'easy',name:'かんたん',note:'得点は少なめ',cfg:{castleGrow:1.32,towerHpGrow:1.12,towerDmgGrow:1.11,shortTowers:3,towerCap:6,buildMin:6.5,manaRegen:5.5,score:.12,reroll:10}},
-  {id:'super',name:'すげーかんたん',note:'得点はわずか',cfg:{castleGrow:1.2,towerHpGrow:1.08,towerDmgGrow:1.07,shortTowers:2,towerCap:5,buildMin:9,manaRegen:6,score:.012,reroll:15}},
+  {id:'easy',name:'かんたん',note:'得点は少なめ',cfg:{castleGrow:1.32,towerHpGrow:1.12,towerDmgGrow:1.11,shortTowers:3,towerCap:6,buildMin:6.5,manaRegen:5.5,score:.08,reroll:10}},
+  {id:'super',name:'すげーかんたん',note:'得点はわずか',cfg:{castleGrow:1.22,towerHpGrow:1.08,towerDmgGrow:1.07,shortTowers:2,towerCap:5,buildMin:9,manaRegen:6,score:.003,reroll:15}},
 ];
-// キャラ9種。c: 0 Yuto / 1 ピヨ / 2 フジ、k(型): 0 大軍 / 1 爆弾 / 2 重装。ゲーム開始時のガチャで3体を引く
+// キャラ9種。c: 0 Yuto / 1 ピヨ / 2 フジさん、k(型): 0 大軍 / 1 爆弾 / 2 重装。ゲーム開始時のガチャで3体を引く
+// road: 得意な道(s 近道 / l 遠回り)、rk と rv: その道で何が何倍になるか
 const TYPES=['大軍型','爆弾型','重装型'];
 const ROSTER=[
-  {c:0,k:0,cost:1, hp:10, spd:78, dmg:1,  r:11,gap:6, tag:'安さ一番',  desc:'とにかく数で押す'},
-  {c:1,k:0,cost:1, hp:7,  spd:125,dmg:1,  r:11,gap:7, tag:'俊足',      desc:'もろいけど、足がとても速い'},
-  {c:2,k:0,cost:2, hp:27, spd:64, dmg:2.4,r:13,gap:12,tag:'寒さに強い',desc:'丈夫で、氷でも遅くならない'},
-  {c:0,k:1,cost:5, hp:42, spd:88, dmg:5,  r:13,gap:20,tag:'大爆発',    desc:'近くのタワーに体当たりで大ダメージ',pow:1,rad:66},
-  {c:1,k:1,cost:5, hp:36, spd:100,dmg:5,  r:13,gap:20,tag:'広がる花火',desc:'広い範囲のタワーをまとめて攻撃',pow:.65,rad:115},
-  {c:2,k:1,cost:7, hp:95, spd:50, dmg:7,  r:16,gap:28,tag:'何度も噴火',desc:'倒れるまで、噴火しながら進む',pow:.5,rad:74,keep:1.1},
-  {c:0,k:2,cost:8, hp:190,spd:50, dmg:8,  r:20,gap:34,tag:'がんじょう',desc:'攻撃を引きつける盾'},
-  {c:1,k:2,cost:8, hp:135,spd:58, dmg:7,  r:20,gap:34,tag:'みんなを回復',desc:'まわりの仲間の体力を回復する',heal:.08},
-  {c:2,k:2,cost:12,hp:330,spd:42, dmg:26, r:22,gap:42,tag:'城こわし',  desc:'足は遅いが、城に大ダメージ'},
+  {c:0,k:0,cost:1, hp:10, spd:78, dmg:1,  r:11,gap:6, tag:'安さ一番',  desc:'とにかく数で押す',    tag2:'群集心理',desc2:'25体以上で足が速くなる'},
+  {c:1,k:0,cost:1, hp:7,  spd:125,dmg:1,  r:11,gap:7, tag:'俊足',      desc:'もろいが足が速い',    desc2:'城へのダメージ2倍',road:'s',rk:'dmg',rv:2},
+  {c:2,k:0,cost:2, hp:27, spd:64, dmg:2.4,r:13,gap:12,tag:'寒さに強い',desc:'氷が効かない',  desc2:'体力が2倍',road:'l',rk:'hp',rv:2},
+  {c:0,k:1,cost:5, hp:42, spd:88, dmg:5,  r:13,gap:20,tag:'大爆発',    desc:'体当たりで大ダメージ',tag2:'道づれ',desc2:'やられても全力で爆発',pow:1,rad:66},
+  {c:1,k:1,cost:5, hp:36, spd:100,dmg:5,  r:13,gap:20,tag:'広がる花火',desc:'広い範囲を攻撃',      desc2:'爆発の威力 +60%',road:'l',rk:'pow',rv:1.6,pow:.65,rad:115},
+  {c:2,k:1,cost:7, hp:95, spd:50, dmg:7,  r:16,gap:28,tag:'何度も噴火',desc:'噴火しつつ進む',  desc2:'噴火の回数 +60%',road:'s',rk:'rate',rv:1.6,pow:.5,rad:74,keep:1.1},
+  {c:0,k:2,cost:8, hp:190,spd:50, dmg:8,  r:20,gap:34,tag:'がんじょう',desc:'攻撃を受ける盾',  tag2:'根性',desc2:'被弾でマナ回復'},
+  {c:1,k:2,cost:8, hp:135,spd:58, dmg:7,  r:20,gap:34,tag:'みんなを回復',desc:'まわりの体力を回復',desc2:'回復量が2倍',road:'l',rk:'heal',rv:2,heal:.08},
+  {c:2,k:2,cost:12,hp:330,spd:42, dmg:26, r:22,gap:42,tag:'城こわし',  desc:'城に大ダメージ',desc2:'足の速さ1.5倍',road:'s',rk:'spd',rv:1.5},
 ];
+ROSTER.forEach((d,i)=>{d.i=i;if(d.road)d.tag2=d.road==='s'?'近道が得意':'遠回りが得意'});
 let TEAM=[];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const drawTeam=()=>shuffle(ROSTER).slice(0,3).sort((a,b)=>a.k-b.k||a.c-b.c);
 const nameOf=d=>['','爆弾','重装'][d.k]+CHARS[d.c].name;
 const members=k=>TEAM.filter(d=>d.k===k),small=()=>members(0)[0]||ROSTER[0]; // small: マトリョーシカで出てくるキャラ
-const usable=c=>c.k===undefined||members(c.k).length>0; // いない型の強化カードは出さない
-const cardText=c=>c.d.replace(/\{(\d)\}/g,(_,k)=>members(+k).map(nameOf).join('・')).replace('{n}',()=>nameOf(small()));
+const has=i=>TEAM.some(d=>d.i===i),allSame=f=>TEAM.length>0&&TEAM.every(d=>d[f]===TEAM[0][f]);
+const mul=(k,v)=>u=>{u[k]=(u[k]||1)*v},g1=k=>UP[k]||1; // 強化の倍率。まだ無い項目は1倍
+// 特定のキャラがそろうと発動するセット効果。t は ROSTER の番号
+const SETS=[
+  {n:'富士登山',    t:[0,2],d:'マナ回復 +30%',            f:mul('regen',1.3)},
+  {n:'保育園',      t:[0,7],d:'Yutoの体力 +80%',          f:mul('hp0',1.8)},
+  {n:'かけっこ',    t:[1,3],d:'ピヨと爆弾Yutoの足 +30%',  f:u=>{mul('sp1',1.3)(u);mul('sp3',1.3)(u)}},
+  {n:'初日の出',    t:[1,8],d:'城へのダメージ +40%',      f:mul('castle',1.4)},
+  {n:'火山活動',    t:[2,5],d:'爆発の威力 +50%',          f:mul('bomb',1.5)},
+  {n:'花火大会',    t:[4,6],d:'フィーバーが2倍たまる',    f:mul('charge',2)},
+  {n:'Yuto兄弟',    t:[3,6],d:'2体の体力 +60%',           f:u=>{mul('hp3',1.6)(u);mul('hp6',1.6)(u)}},
+  {n:'温泉旅行',    t:[5,7],d:'全員の体力が少しずつ回復', f:u=>{u.onsen+=.05}},
+  {n:'頂上決戦',    t:[4,8],d:'重装フジさんの体力 +60%',  f:mul('hp8',1.6)},
+  {n:'そろい踏み',  on:()=>allSame('c'),d:'全員の体力と攻撃 +50%',f:u=>{u.hpAll*=1.5;u.castle*=1.5}},
+  {n:'型だらけ',    on:()=>allSame('k'),d:'全員の足 +25%',f:mul('spd',1.25)},
+];
+const sets=()=>SETS.filter(s=>s.t?s.t.every(has):s.on());
+const onRoad=(d,l)=>!!d.road&&(l===S.map.short)===(d.road==='s'); // l の道が得意か
+const roadMul=(d,k)=>d.rk===k&&onRoad(d,S.lane)?1+(d.rv-1)*UP.road:1;
+const hpMul=d=>UP[HPKEY[d.k]]*UP.hpAll*g1('hp'+d.i)*g1('ch'+d.c)*roadMul(d,'hp');
+const dmgMul=d=>g1('dm'+d.i)*g1('cd'+d.c)*roadMul(d,'dmg')*(S.lane===S.map.short?UP.sDmg:1);
+const spdMul=d=>g1('sp'+d.i)*g1('cs'+d.c)*roadMul(d,'spd');
+const manaMax=()=>CFG.manaMax+UP.purse;
+// 今の3体に効くカードか。効かないカードも「はずれ」として出る
+const usable=c=>c.k!==undefined?members(c.k).length>0:c.c!==undefined?TEAM.some(d=>d.c===c.c):c.i!==undefined?has(c.i):c.need?c.need():true;
+const whyNot=c=>c.k!==undefined?TYPES[c.k]+'がいない':c.c!==undefined?CHARS[c.c].name+'系がいない':c.i!==undefined?nameOf(ROSTER[c.i])+'がいない':c.no;
+const cardText=c=>c.d.replace(/\{(\d)\}/g,(_,k)=>members(+k).map(nameOf).join('・')||TYPES[k]).replace('{n}',()=>nameOf(small()));
 const TOWERS=[
   {name:'弓',  hp:60,range:86,dmg:10,every:.45,splash:0},
   {name:'大砲',hp:80,range:92,dmg:15,every:1.4,splash:36},
   {name:'氷',  hp:60,range:82,dmg:3, every:1.2,splash:42},
 ];
+const num=v=>(Math.round(v*10)/10).toLocaleString();
+const pct=(l,k)=>[l,u=>num((u[k]||1)*100)+'%'];
 const CARDS=[
   {n:'ぶんれつ',      k:0,d:'{0}が1回で出る数 +1',rare:1,f:u=>u.multi++},
   {n:'むちむちボディ',k:0,d:'{0}の体力 +60%',f:u=>u.slimeHp*=1.6},
@@ -196,10 +229,39 @@ const CARDS=[
   {n:'終わらない祭り',d:'フィーバー +2.5秒、たまる速さ +30%',f:u=>{u.fever+=2.5;u.charge*=1.3}},
   {n:'火薬ぎっしり',  k:1,d:'{1}の体力 +70%',f:u=>u.bombHp*=1.7},
   {n:'鉄のヨロイ',    k:2,d:'{2}の体力 +70%',f:u=>u.tankHp*=1.7},
+  // だれでも使える
+  {n:'コンボ魂',      d:'10コンボごとに城へのダメージ +4%',f:u=>{u.combo+=.04},t:[['10コンボごと',u=>'+'+num(u.combo*100)+'%']]},
+  {n:'へそくり',      d:'ステージ開始時のマナ +6',f:u=>{u.start+=6},t:[['開始時のマナ',u=>Math.min(CFG.manaMax+u.purse,CFG.manaStart+u.start)]]},
+  {n:'大きな財布',    d:'マナの上限 +10',f:u=>{u.purse+=10},t:[['マナの上限',u=>CFG.manaMax+u.purse]]},
+  {n:'解体業者',      d:'タワーを壊したときのマナ +4',f:u=>{u.scrap+=4},t:[['1つ壊すと',u=>'マナ '+(6+u.scrap)]]},
+  {n:'時間どろぼう',  d:'制限時間 +4秒',rare:1,f:u=>{u.time+=4},t:[['制限時間',u=>CFG.time+u.time+'秒']]},
+  {n:'近道マスター',  d:'近道を選ぶと、城へのダメージ +60%',f:mul('sDmg',1.6),t:[['近道のとき',u=>num(u.sDmg*100)+'%']]},
+  {n:'遠回りマスター',d:'遠回りを選ぶと、マナ回復 +50%',f:mul('lRegen',1.5),t:[['遠回りのとき毎秒',u=>num(CFG.manaRegen*u.regen*CFG.longRegen*u.lRegen)]]},
+  // 引いた3体によっては効かない
+  {n:'おひねり',      k:0,d:'{0}が城に届くとマナ +0.15',f:u=>{u.hitMana+=.15},t:[['1体ごとのマナ',u=>'+'+(CFG.manaOnHit+u.hitMana).toFixed(2)]]},
+  {n:'もう1発',       k:1,d:'{1}が30%の確率で1体おまけ',f:u=>{u.extra+=.3},t:[['おまけの確率',u=>num(u.extra*100)+'%']]},
+  {n:'とげとげ',      k:2,d:'{2}がタワーを殴る力 2倍',f:mul('nib',2),t:[['殴る力',u=>num(u.nib*100)+'%']]},
+  {n:'Yuto魂',        c:0,d:'Yuto系みんなの体力 +60%',f:mul('ch0',1.6),t:[pct('Yuto系の体力','ch0')]},
+  {n:'ピヨ魂',        c:1,d:'ピヨ系みんなの足の速さ +35%',f:mul('cs1',1.35),t:[pct('ピヨ系の足','cs1')]},
+  {n:'フジさん魂',    c:2,d:'フジさん系みんなの城へのダメージ +70%',f:mul('cd2',1.7),t:[pct('フジさん系のダメージ','cd2')]},
+  {n:'道の達人',      d:'得意な道での効果 +60%',need:()=>TEAM.some(d=>d.road),no:'得意な道のあるキャラがいない',f:u=>{u.road+=.6},t:[['得意な道の効果',u=>num(u.road*100)+'%']]},
+  {n:'きずなの証',    d:'発動中のセット1つにつき、全員の体力と城へのダメージ +40%',rare:1,need:()=>sets().length>0,no:'セット効果が発動していない',
+    f:u=>{const v=1+.4*sets().length;u.hpAll*=v;u.castle*=v},t:[['全員の体力',u=>num(u.hpAll*100)+'%'],['城へのダメージ',u=>num(u.castle*100)+'%']]},
+  {n:'三位一体',      d:'3つの型がそろっていると、全員の体力 +50%',need:()=>new Set(TEAM.map(d=>d.k)).size===3,no:'3つの型がそろっていない',f:u=>{u.hpAll*=1.5},t:[['全員の体力',u=>num(u.hpAll*100)+'%']]},
+  {n:'かいろ',        d:'全員が氷で遅くならない',need:()=>!UP.noice,no:'もう持っている',f:u=>{u.noice=1},t:[['氷',u=>u.noice?'効かない':'遅くなる']]},
+  // 専用カード。そのキャラがいれば強い
+  {n:'Yuto応援団',    i:0,d:'Yuto専用。体力と城へのダメージ +80%',f:u=>{mul('hp0',1.8)(u);mul('dm0',1.8)(u)},t:[pct('体力','hp0'),pct('ダメージ','dm0')]},
+  {n:'ピヨの朝練',    i:1,d:'ピヨ専用。足 +30%、城へのダメージ +80%',f:u=>{mul('sp1',1.3)(u);mul('dm1',1.8)(u)},t:[pct('足','sp1'),pct('ダメージ','dm1')]},
+  {n:'初冠雪',        i:2,d:'フジさん専用。体力 +120%',f:mul('hp2',2.2),t:[pct('体力','hp2')]},
+  {n:'長い導火線',    i:3,d:'爆弾Yuto専用。爆発の威力 2倍',f:mul('pw3',2),t:[pct('威力','pw3')]},
+  {n:'特大の花火玉',  i:4,d:'爆弾ピヨ専用。爆発の威力 2倍',f:mul('pw4',2),t:[pct('威力','pw4')]},
+  {n:'大噴火',        i:5,d:'爆弾フジさん専用。噴火の回数 +70%',f:mul('rt5',1.7),t:[pct('噴火の回数','rt5')]},
+  {n:'筋トレ',        i:6,d:'重装Yuto専用。体力 +120%',f:mul('hp6',2.2),t:[pct('体力','hp6')]},
+  {n:'子守歌',        i:7,d:'重装ピヨ専用。回復量 2倍、体力 +50%',f:u=>{mul('hl7',2)(u);mul('hp7',1.5)(u)},t:[pct('回復量','hl7'),pct('体力','hp7')]},
+  {n:'地ならし',      i:8,d:'重装フジさん専用。城へのダメージ 2倍',f:mul('dm8',2),t:[pct('ダメージ','dm8')]},
 ];
 
 // カードに出す合計値。[見出し, 強化の状態から値を出す式]。選ぶ前と後の両方をこの式で計算する
-const num=v=>(Math.round(v*10)/10).toLocaleString();
 const hpRows=k=>()=>members(k).map((d,_,a)=>[a.length>1?nameOf(d):'体力',u=>num(Math.round(d.hp*u[HPKEY[k]]))]),HPKEY=['slimeHp','bombHp','tankHp'];
 const TOTALS={
   '火薬ぎっしり':hpRows(1),
@@ -215,7 +277,7 @@ const TOTALS={
   '鉄のヨロイ':hpRows(2),
 };
 function totals(card){const after={...UP};card.f(after);
-  const T=TOTALS[card.n];return(typeof T==="function"?T():T).map(([l,f])=>`<span class="tot"><span>${l}</span> ${f(UP)} <i>→</i> <b>${f(after)}</b></span>`).join('')}
+  if(!usable(card))return`<span class="tot no">いまは効果なし：${whyNot(card)}</span>`;const T=card.t||TOTALS[card.n];return(typeof T==="function"?T():T).map(([l,f])=>`<span class="tot"><span>${l}</span> ${f(UP)} <i>→</i> <b>${f(after)}</b></span>`).join('')}
 
 const W=400,H=610,TAU=Math.PI*2,INK='#2b1238',$=i=>document.getElementById(i);
 const rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -261,10 +323,10 @@ const bestKey=()=>'slime-best'+(MODE.id==='normal'?'':'-'+MODE.id); // 自己ベ
 function setMode(m){MODE=m;Object.assign(CFG,m.cfg);best=0;try{best=+localStorage.getItem(bestKey())||0}catch{}}
 {let id;try{id=localStorage.getItem('slime-mode')}catch{}setMode(MODES.find(m=>m.id===id)||MODES[0])}
 const gain=v=>{UP.score+=v*CFG.score};
-const newUp=()=>({rr:CFG.reroll,multi:1,slimeHp:1,bombHp:1,tankHp:1,spd:1,regen:1,bomb:1,bombR:0,nest:0,castle:1,jack:0,fever:0,charge:1,score:0,stage:1});
+const newUp=()=>({hpAll:1,sDmg:1,lRegen:1,road:1,nib:1,combo:0,purse:0,start:0,scrap:0,time:0,noice:0,extra:0,hitMana:0,onsen:0,rr:CFG.reroll,multi:1,slimeHp:1,bombHp:1,tankHp:1,spd:1,regen:1,bomb:1,bombR:0,nest:0,castle:1,jack:0,fever:0,charge:1,score:0,stage:1});
 function newStage(){
   const n=UP.stage;
-  S={hp:0,max:Math.round(CFG.castleHp*CFG.castleGrow**(n-1)),t:CFG.time,mana:CFG.manaStart,units:[],towers:[],shots:[],combo:0,comboT:0,maxCombo:0,gauge:0,fever:0,push:[0,0],lane:null,map:MAPS[Math.random()*2|0],ambush:[],build:CFG.buildEvery,hitT:0,shown:1,kills:0};
+  S={hp:0,max:Math.round(CFG.castleHp*CFG.castleGrow**(n-1)),t:CFG.time+UP.time,mana:Math.min(manaMax(),CFG.manaStart+UP.start),units:[],towers:[],shots:[],combo:0,comboT:0,maxCombo:0,gauge:0,fever:0,push:[0,0],lane:null,map:MAPS[Math.random()*2|0],ambush:[],build:CFG.buildEvery,hitT:0,shown:1,kills:0};
   S.hp=S.max;parts=[];texts=[];rings=[];pops=[];rays=0;
   // 近道は最初から守りが固い。遠回りは手薄に見えて、奥に伏兵が隠れている
   const mix=l=>S.map.slots.filter(s=>s.lane===l).sort(()=>Math.random()-.5),near=mix(S.map.short),far=mix(1-S.map.short);
@@ -326,8 +388,8 @@ const bump=v=>{if(!calm)shake=Math.min(18,Math.max(shake,v*1.3))};
 // ---------- ゲームの中身 ----------
 function put(U,lane,o={}){
   if(S.units.length>=260)return null;
-  const k=U.k,hp=U.hp*UP[HPKEY[k]];
-  const u={U,k,lane,d:rnd(14),off:rnd(11,-11),hp,max:hp,dmg:U.dmg,r:U.r,sp:U.spd*rnd(1.08,.92),slow:0,ph:rnd(TAU),gold:0,x:0,y:0,...o};
+  const k=U.k,hp=U.hp*hpMul(U);
+  const u={U,k,lane,d:rnd(14),off:rnd(11,-11),hp,max:hp,dmg:U.dmg*dmgMul(U),r:U.r,sp:U.spd*spdMul(U)*rnd(1.08,.92),slow:0,ph:rnd(TAU),gold:0,x:0,y:0,...o};
   S.units.push(u);place(u);return u;
 }
 function place(u){const w=S.map.path[u.lane],p=w[clamp(u.d/STEP|0,0,w.length-1)];u.x=p.x+p.nx*u.off;u.y=p.y+p.ny*u.off}
@@ -336,11 +398,11 @@ function send(i,lane){
   const U=TEAM[i],k=U.k,hot=S.fever>0;let n=0,row=0;
   while(S.mana>=U.cost&&S.units.length<250){
     S.mana-=U.cost;n++;
-    const m=k===0?UP.multi*(hot?2:1):1;
+    const m=k===0?UP.multi*(hot?2:1):k===1?1+Math.floor(UP.extra+Math.random()):1;
     for(let i=0;i<m;i++){
       const d=-row++*U.gap/m;
       if(Math.random()<CFG.jackpot+UP.jack){
-        const hp=Math.max(140,U.hp*1.5)*UP[HPKEY[k]],u=put(U,lane,{k:0,gold:1,hp,max:hp,dmg:Math.max(12,U.dmg*2),r:24,off:0,d});
+        const hp=Math.max(140,U.hp*1.5)*hpMul(U),u=put(U,lane,{k:0,gold:1,hp,max:hp,dmg:Math.max(12,U.dmg*2)*dmgMul(U),r:24,off:0,d});
         if(u){pop(200,345,'大当たり！',38,'#ffd21f',1);rays=1.4;raysC='#ffd21f';flash('#ffd21f',.45);zoom(.06);buzz(60);burst(u.x,580,40,['#ffd21f','#fff','#ffef9a'],300,9,1,160);wave(u.x,580,150,'#ffd21f',.6);tune([784,988,1175,1568],60)}
       }else put(U,lane,{d});
     }
@@ -365,25 +427,26 @@ function fever(){
 function charge(v){if(S.fever<=0){const b=S.gauge;S.gauge=Math.min(100,S.gauge+v*UP.charge);if(b<100&&S.gauge>=100)tune([880,1320],90)}}
 function hurtTower(t,d){
   if(t.dead)return;t.hp-=d;t.hurt=.18;say(t.x+rnd(12,-12),t.y-26,Math.round(d),18,'#ff8a1f',.6);burst(t.x,t.y-8,7,['#fff','#ffd21f'],230,3,3);
-  if(t.hp<=0){t.dead=1;S.kills++;gain(300);S.mana=Math.min(CFG.manaMax,S.mana+6);charge(22);burst(t.x,t.y,24,['#c0632b','#fff','#8b8fa8'],270,8,0,120);burst(t.x,t.y,12,['#5a5266','#8b8fa8'],90,20,2);burst(t.x,t.y,16,FIRE,360,4,3);burst(t.x,t.y,10,['#ffd21f','#fff'],220,9,1,110);wave(t.x,t.y,95,'#ffd21f',.5);pop(t.x,t.y-14,'タワー破壊！',26,'#ffd21f',1);say(t.x,t.y+22,'マナ+6',16,'#7dffce',1);bump(10);zoom(.03);flash('#fff',.3);buzz(35);stop=.07;boom(.32)}
+  if(t.hp<=0){t.dead=1;S.kills++;gain(300);S.mana=Math.min(manaMax(),S.mana+6+UP.scrap);charge(22);burst(t.x,t.y,24,['#c0632b','#fff','#8b8fa8'],270,8,0,120);burst(t.x,t.y,12,['#5a5266','#8b8fa8'],90,20,2);burst(t.x,t.y,16,FIRE,360,4,3);burst(t.x,t.y,10,['#ffd21f','#fff'],220,9,1,110);wave(t.x,t.y,95,'#ffd21f',.5);pop(t.x,t.y-14,'タワー破壊！',26,'#ffd21f',1);say(t.x,t.y+22,'マナ+'+(6+UP.scrap),16,'#7dffce',1);bump(10);zoom(.03);flash('#fff',.3);buzz(35);stop=.07;boom(.32)}
 }
 function explode(x,y,pow,rad=66){
   const R=rad+UP.bombR;rings.push({x,y,R,l:.32,m:.32,c:'#ff8a1f'},{x,y,R:R*.6,l:.2,m:.2,c:'#fff'});wave(x,y,R*1.5,'#ffd21f',.42);burst(x,y,16,FIRE,300,8);burst(x,y,12,FIRE,420,4,3);burst(x,y,7,['#4b3a5e','#6d6480'],80,20,2);pop(x,y-10,pick(['ドカーン！','ボンッ！','ドゴォ！']),pow<1?20:30,'#ff8a1f');bump(pow<1?4:7);zoom(.02);buzz(20);boom();
   for(const t of S.towers)if(!t.wait&&Math.hypot(t.x-x,t.y-y)<R)hurtTower(t,62*UP.bomb*pow);
 }
+const powOf=d=>d.pow*g1('pw'+d.i)*roadMul(d,'pow');
 function die(u){
   if(u.dead)return;u.dead=1;charge(.5);
   burst(u.x,u.y,u.gold?20:5,[u.gold?'#ffd21f':u.k===0?CHARS[u.U.c].dust:u.k===1?'#4b3a5e':'#ff8a1f','#fff'],170,5);burst(u.x,u.y,u.k||u.gold?6:1,['#fff','#e8e2f0'],50,u.k||u.gold?15:9,2);
   if(u.k===2||u.gold){pop(u.x,u.y-20,'やられた！',20,'#fff');burst(u.x,u.y,10,['#ffd21f','#fff'],240,8,1,90);wave(u.x,u.y,60,'#fff')}
-  if(u.k===1)explode(u.x,u.y,.5*u.U.pow,u.U.rad);
+  if(u.k===1)explode(u.x,u.y,(u.U.i===3?1:.5)*powOf(u.U),u.U.rad);
   if(u.k===2)for(let i=0;i<UP.nest;i++)put(small(),u.lane,{d:u.d+rnd(14,-14)});
 }
-function hit(u,d){u.hp-=d;if(parts.length<300)burst(u.x,u.y-8,u.k===2||u.gold?4:2,['#fff','#ff5a5a'],190,2.5,3);if(u.hp<=0)die(u)}
+function hit(u,d){u.hp-=d;if(u.U.i===6&&!u.gold)S.mana=Math.min(manaMax(),S.mana+.25);if(parts.length<300)burst(u.x,u.y-8,u.k===2||u.gold?4:2,['#fff','#ff5a5a'],190,2.5,3);if(u.hp<=0)die(u)}
 function arrive(u){
-  u.dead=1;const d=u.dmg*UP.castle*(S.fever>0?1.5:1);S.hp-=d;S.hitT=.14;
+  u.dead=1;const d=u.dmg*UP.castle*(1+UP.combo*Math.floor(S.combo/10))*(S.fever>0?1.5:1);S.hp-=d;S.hitT=.14;
   S.combo++;S.comboT=CFG.comboTime;S.maxCombo=Math.max(S.maxCombo,S.combo);
   // ふつうは与えたダメージがそのまま得点。やさしい難易度は城の体力にかかわらず、ステージ数に応じた得点にする
-  gain(10*d*(MODE.id==='normal'?1:Math.min(1,CFG.castleHp*UP.stage/S.max))*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(CFG.manaMax,S.mana+CFG.manaOnHit);charge(u.k||u.gold?6:2.2);
+  gain(10*d*(MODE.id==='normal'?1:Math.min(1,CFG.castleHp*UP.stage/S.max))*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(manaMax(),S.mana+CFG.manaOnHit+(u.U.k===0?UP.hitMana:0));charge(u.k||u.gold?6:2.2);
   beep('hit',note(S.combo),.1,'triangle',.13);
   const heavy=u.k||u.gold,hue=`hsl(${S.combo*9%360} 95% 62%)`;
   burst(u.x,98,u.gold?30:heavy?14:4,[hue,'#fff'],heavy?340:230,heavy?5:3.5,3);
@@ -401,7 +464,7 @@ function step(dt){
   S.hitT-=dt;S.push[0]-=dt;S.push[1]-=dt;S.shown+=(Math.max(0,S.hp/S.max)-S.shown)*Math.min(1,dt*12);
   const live=mode==='play'||mode==='demo';
   if(live){
-    S.t-=dt;S.mana=Math.min(CFG.manaMax,S.mana+CFG.manaRegen*UP.regen*(S.lane===1-S.map.short?CFG.longRegen:1)*(S.fever>0?CFG.feverRegen:1)*dt);
+    S.t-=dt;S.mana=Math.min(manaMax(),S.mana+CFG.manaRegen*UP.regen*(S.lane===1-S.map.short?CFG.longRegen*UP.lRegen:1)*(S.fever>0?CFG.feverRegen:1)*dt);
     if((S.comboT-=dt)<0)S.combo=0;
     if((S.build-=dt)<=0){
       S.build=Math.max(CFG.buildMin,CFG.buildEvery-UP.stage*.35);
@@ -409,22 +472,22 @@ function step(dt){
       if(ok.length){const s=pick(ok);addTower(s,2);pop(s.x,s.y-20,'増援！',20,'#fff',1);wave(s.x,s.y+10,50,'#5db7ff',.6)}
     }
   }
-  const fast=UP.spd*(S.fever>0?1.45:1);
+  const fast=UP.spd*(S.fever>0?1.45:1),crowd=S.units.reduce((n,u)=>n+(u.U.i===0),0)>=25; // 群集心理
   for(const u of S.units){
     if(u.dead)continue;
     if(u.slow>0)u.slow-=dt;
-    u.d+=u.sp*fast*(u.slow>0?.5:1)*dt;u.ph+=dt*11;place(u);
+    u.d+=u.sp*fast*(crowd&&u.U.i===0?1.3:1)*(u.slow>0?.5:1)*dt;if(UP.onsen&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*UP.onsen*dt);u.ph+=dt*11;place(u);
     if(parts.length<230&&Math.random()<dt*(S.fever>0?7:u.gold?9:.9))parts.push({x:u.x+rnd(7,-7),y:u.y+rnd(12,-8),vx:0,vy:rnd(0,-20),l:.45,m:.45,r:S.fever>0||u.gold?5:7,c:S.fever>0?pick(PARTY):u.gold?'#ffd21f':'#ffffffaa',k:S.fever>0||u.gold?1:2,a:0,w:5});
     if(S.ambush.length&&u.lane!==S.map.short&&u.d>S.map.len[u.lane]*.38){
       S.ambush.forEach((s,i)=>{addTower(s,.5+i*.15);pop(s.x,s.y-24,'！！',34,'#ff3d1f',1);wave(s.x,s.y,80,'#ff3d1f',.6);burst(s.x,s.y+12,12,['#5a5266','#fff'],110,16,2)});S.ambush=[];zoom(.05);flash('#ff3d1f',.4);buzz([30,40,30]);shout('伏兵だ！','#ff8a1f',1.2);bump(6);tune([330,311,294],90);
     }
     if(u.k===1&&(u.cd=(u.cd||0)-dt)<=0)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66){
-      if(u.U.keep){u.cd=u.U.keep;burst(u.x,u.y-34,12,FIRE,260,6,1,200);explode(u.x,u.y-14,u.U.pow,u.U.rad)} // 噴火: 倒れずに何度も
-      else{u.dead=1;explode((u.x+t.x)/2,(u.y+t.y)/2,u.U.pow,u.U.rad)}
+      if(u.U.keep){u.cd=u.U.keep/g1('rt'+u.U.i)/roadMul(u.U,'rate');burst(u.x,u.y-34,12,FIRE,260,6,1,200);explode(u.x,u.y-14,powOf(u.U),u.U.rad)} // 噴火: 倒れずに何度も
+      else{u.dead=1;explode((u.x+t.x)/2,(u.y+t.y)/2,powOf(u.U),u.U.rad)}
       break}
-    if(u.k!==1)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66)t.nib=(t.nib||0)+(u.gold?16:u.k?CFG.nibTank:CFG.nibSmall*u.U.cost)*UP.castle*UP[HPKEY[u.U.k]]*dt; // 通りすがりにタワーを殴る
+    if(u.k!==1)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66)t.nib=(t.nib||0)+(u.gold?16:u.k?CFG.nibTank*UP.nib:CFG.nibSmall*u.U.cost)*Math.min(8,UP.castle*UP[HPKEY[u.U.k]])*dt; // 通りすがりにタワーを殴る
     if(u.U.heal&&!u.gold&&(u.cd=(u.cd??.5)-dt)<=0){u.cd=.8;wave(u.x,u.y-8,64,'#7dffce',.5);
-      for(const o of S.units)if(!o.dead&&o!==u&&o.hp<o.max&&Math.hypot(o.x-u.x,o.y-u.y)<64){o.hp=Math.min(o.max,o.hp+o.max*u.U.heal);if(parts.length<300)burst(o.x,o.y-12,2,['#7dffce','#fff'],60,5,1,60)}}
+      for(const o of S.units)if(!o.dead&&o!==u&&o.hp<o.max&&Math.hypot(o.x-u.x,o.y-u.y)<64){o.hp=Math.min(o.max,o.hp+o.max*u.U.heal*g1('hl7')*roadMul(u.U,'heal'));if(parts.length<300)burst(o.x,o.y-12,2,['#7dffce','#fff'],60,5,1,60)}}
     if(!u.dead&&u.d>=S.map.len[u.lane])arrive(u);
   }
   for(const t of S.towers){
@@ -445,7 +508,7 @@ function step(dt){
     if(!s.splash){if(!s.u.dead)hit(s.u,s.dmg);continue}
     rings.push({x:s.tx,y:s.ty,R:s.splash,l:.24,m:.24,c:s.k===2?'#c9f4ff':'#ffb45a'});wave(s.tx,s.ty,s.splash*1.4,s.k===2?'#8deaff':'#ff8a1f',.32);
     burst(s.tx,s.ty,9,s.k===2?['#c9f4ff','#8deaff','#fff']:FIRE,250,4,3);burst(s.tx,s.ty,s.k===2?6:4,s.k===2?['#fff','#8deaff']:['#6d6480','#b9b2c6'],s.k===2?170:60,s.k===2?7:13,s.k===2?1:2);if(s.k===1)bump(2.5);
-    for(const u of [...S.units])if(!u.dead&&Math.hypot(u.x-s.tx,u.y-s.ty)<s.splash+u.r*.4){if(s.k===2&&!(u.U.c===2&&u.U.k===0))u.slow=1.5;hit(u,s.dmg)}
+    for(const u of [...S.units])if(!u.dead&&Math.hypot(u.x-s.tx,u.y-s.ty)<s.splash+u.r*.4){if(s.k===2&&!UP.noice&&u.U.i!==2)u.slow=1.5;hit(u,s.dmg)}
   }
   S.units=S.units.filter(u=>!u.dead);S.towers=S.towers.filter(t=>!t.dead);S.shots=S.shots.filter(s=>!s.dead);
   if(live&&S.t<=0&&S.hp>0&&mode===(mode==='demo'?'demo':'play'))lose();
@@ -480,8 +543,8 @@ function choose(){
   mode='pick';
   let c=[];const fill=UP.stage%5===0?CFG.reroll:0;UP.rr+=fill; // 引き直しは持ち越し式。ステージ5の倍数をクリアするたびに補給
   const deal=again=>{
-    c=CARDS.filter(x=>usable(x)&&!c.includes(x)).sort(()=>Math.random()-.5).slice(0,3); // 引き直すと、今の3枚以外から出る
-    show(`<h2>ごほうびを1つ選ぶ</h2><p>のこり ${Math.ceil(S.t)}秒で突破、最大 ${S.maxCombo}コンボ</p><div id="cards">${c.map(x=>`<button${x.rare?' class="rare"':''}><span class="big">${x.n}</span>${cardText(x)}<span class="tots">${totals(x)}</span></button>`).join('')}</div><button id="reroll"${UP.rr?'':' disabled'}>${UP.rr?`引き直す（あと${UP.rr}回）`:`引き直しは品切れ（ステージ${Math.floor(UP.stage/5+1)*5}で補給）`}${fill&&!again?`<em>＋${fill}回 補給！</em>`:''}</button>`,1);
+    c=shuffle(CARDS.filter(x=>!c.includes(x))).slice(0,3); // 引き直すと、今の3枚以外から出る
+    show(`<h2>ごほうびを1つ選ぶ</h2><p>のこり ${Math.ceil(S.t)}秒で突破、最大 ${S.maxCombo}コンボ</p><div id="cards">${c.map(x=>`<button class="${!usable(x)?'miss':x.i!==undefined?'only':x.rare?'rare':''}"><span class="big">${x.n}</span>${cardText(x)}<span class="tots">${totals(x)}</span></button>`).join('')}</div><button id="reroll"${UP.rr?'':' disabled'}>${UP.rr?`引き直す（あと${UP.rr}回）`:`引き直しは品切れ（ステージ${Math.floor(UP.stage/5+1)*5}で補給）`}${fill&&!again?`<em>＋${fill}回 補給！</em>`:''}</button>`,1);
     const bs=[...$('cards').children];
     bs.forEach((b,i)=>armed(b,()=>{c[i].f(UP);UP.stage++;tune([659,988],70);play()}));
     armed($('reroll'),()=>{if(UP.rr<1)return;UP.rr--;tune([440,554,659,880],45);deal(1)});
@@ -493,14 +556,15 @@ function lose(){
   if(mode==='demo'){newStage();return}
   mode='over';UP.score=Math.round(UP.score);tune([392,330,262,196],130);
   const rec=!UP.test&&UP.score>best,left=Math.max(1,Math.ceil(S.hp/S.max*100));if(rec){best=UP.score;try{localStorage.setItem(bestKey(),best)}catch{}}
-  show(`<h2>${left<=25?'おしい！':'時間切れ'}</h2><p>${MODE.name}・ステージ ${UP.stage}、${world().name}の体力はあと ${left}%</p><p class="big" style="font-size:40px">${UP.score.toLocaleString()}</p><p>${rec?'自己ベスト更新！':'自己ベスト '+best.toLocaleString()}</p><button class="go" id="again">もう1回</button><button class="sub" id="change">難易度を変える</button>`,1);
+  show(`<h2>${left<=25?'おしい！':'時間切れ'}</h2><p>${MODE.name}・ステージ ${UP.stage}、${world().name}の体力はあと ${left}%</p><p class="big" style="font-size:40px">${UP.score.toLocaleString()}</p><p>${rec?'自己ベスト更新！':'自己ベスト '+best.toLocaleString()}</p><button class="go" id="again">ガチャを引いてもう1回</button><button class="sub" id="change">難易度を変える</button>`,1);
   armed($('again'),fresh);armed($('change'),()=>{begin();newStage();banner=null;mode='demo';title()});
 }
 function play(){ // まず道を選ぶ。選ぶまで時間は進まない
   newStage();mode='route';banner=null;
   const w=world(),m=S.map,count=l=>S.towers.filter(t=>t.lane===l).length;
-  const card=l=>l===m.short?`<button id="r${l}" class="near"><span class="big">近道</span><span>道が短い</span><span>守りが激しい</span><span>すぐ城に届く</span><b>見えるタワー ${count(l)}</b></button>`
-    :`<button id="r${l}" class="far"><span class="big">遠回り</span><span>道が長い</span><span>守りはゆるそう…？</span><span>マナ回復アップ</span><b>見えるタワー ${count(l)}</b></button>`;
+  const good=l=>{const a=TEAM.filter(d=>onRoad(d,l)).map(nameOf);return a.length?`<em>得意：${a.join('・')}</em>`:''};
+  const card=l=>l===m.short?`<button id="r${l}" class="near"><span class="big">近道</span><span>道が短い</span><span>守りが激しい</span><span>すぐ城に届く</span><b>見えるタワー ${count(l)}</b>${good(l)}</button>`
+    :`<button id="r${l}" class="far"><span class="big">遠回り</span><span>道が長い</span><span>守りはゆるそう…？</span><span>マナ回復アップ</span><b>見えるタワー ${count(l)}</b>${good(l)}</button>`;
   show(`<div class="ask"><span>${MODE.name}　ステージ ${UP.stage} ${w.name}</span><h2>どっちの道で攻める？</h2></div><div id="routes">${card(0)}${card(1)}</div>`);$('ov').className='route';
   for(const l of[0,1])armed($('r'+l),()=>route(l));
 }
@@ -509,8 +573,10 @@ function route(l){
   S.lane=l;mode='play';{const c=l===S.map.short?'#ff3d8b':'#38b6ff',q=S.map.path[l];flash(c,.4);zoom(.08);bump(6);buzz(30);for(let i=10;i<q.length;i+=14)burst(q[i].x,q[i].y,2,[c,'#fff'],190,7,1);wave(q[20].x,580,200,c,.6)}$('ov').hidden=true;tune([523,784],70);shout(l===S.map.short?'近道を強行突破！':'遠回りで攻める！',l===S.map.short?'#ff3d8b':'#5fc8ff',1.1);
 }
 // 確認用: URLの最後に #stage5 や #stage10 を付けると、そのステージから始まる(強化はおまかせ、ベストは記録しない)
-function begin(){UP=newUp();const n=Math.min(60,+(/^#stage(\d+)$/.exec(location.hash)||[])[1]||1);if(n>1){UP.test=1;UP.stage=n;UP.rr+=CFG.reroll*Math.floor((n-1)/5);for(let i=1;i<n;i++)pick(CARDS.filter(usable)).f(UP)}}
-function fresh(){wake();TEAM=drawTeam();begin();newStage();gacha()}
+function resetUp(){UP=newUp();sets().forEach(s=>s.f(UP))}
+function begin(){resetUp();const n=Math.min(60,+(/^#stage(\d+)$/.exec(location.hash)||[])[1]||1);if(n>1){UP.test=1;UP.stage=n;UP.rr+=CFG.reroll*Math.floor((n-1)/5);for(let i=1;i<n;i++)pick(CARDS.filter(usable)).f(UP)}}
+function fresh(){ // 毎回ガチャを引く。前回とまったく同じ3体にはしない
+  wake();const old=TEAM.map(d=>d.i).join();do TEAM=drawTeam();while(TEAM.map(d=>d.i).join()===old);begin();newStage();gacha()}
 let gachaRun=0;
 const TYPEC=['#38b6ff','#ff8a1f','#ff3d8b'];
 function spray(x,y,n,cols,dist,rain){ // ガチャ画面用の星と紙ふぶき(暗い幕の手前に出す)
@@ -524,7 +590,7 @@ function spray(x,y,n,cols,dist,rain){ // ガチャ画面用の星と紙ふぶき
 }
 function gacha(){ // カプセルが1つずつ光って開き、今回の3体が決まる
   mode='gacha';banner=null;dress(1);const run=++gachaRun;let open=0,fast=false;
-  show(`<div id="gfx"></div><h2 id="gt">ガチャ！</h2><div id="caps">${TEAM.map(()=>'<div class="cap shut"><i></i><b>？？？</b></div>').join('')}</div><button class="go" id="gachago">全部あける</button>`,1);$('ov').className='dim gacha';
+  show(`<div id="gfx"></div><h2 id="gt">ガチャ！</h2><div id="caps">${TEAM.map(()=>'<div class="cap shut"><i></i><b>？？？</b></div>').join('')}</div><div id="sets"></div><button class="go" id="gachago">全部あける</button>`,1);$('ov').className='dim gacha';
   const caps=[...$('caps').children],alive=()=>run===gachaRun&&mode==='gacha';
   const at=e=>{const a=e.getBoundingClientRect(),b=$('ov').getBoundingClientRect();return[a.left-b.left+a.width/2,a.top-b.top+a.height/2]};
   const light=(c,o,ms)=>{if(calm)return;const e=document.createElement('u');e.style.background=c;$('gfx').append(e);e.animate([{opacity:o},{opacity:0}],{duration:ms,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove()};
@@ -533,7 +599,7 @@ function gacha(){ // カプセルが1つずつ光って開き、今回の3体が
   const next=()=>{
     if(!alive()||open>2)return;
     const d=TEAM[open],e=caps[open],[x,y]=at(e),c=TYPEC[d.k];e.className='cap on t'+d.k;e.style.setProperty('--c',c);
-    e.innerHTML=`<img src="${ART[CHARS[d.c].art[d.k]]}" alt=""><b>${nameOf(d)}</b><em>${TYPES[d.k]}・マナ${d.cost}</em><strong>${d.tag}</strong><span>${d.desc}</span>`;
+    e.innerHTML=`<img src="${ART[CHARS[d.c].art[d.k]]}" alt=""><b>${nameOf(d)}</b><em>${TYPES[d.k]}・マナ${d.cost}</em><strong>${d.tag}</strong><span>${d.desc}</span><strong class="${d.road||''}">${d.tag2}</strong><span>${d.desc2}</span>`;
     if(!calm){
       e.animate([{transform:'scale(.2) rotate(-200deg)',filter:'brightness(4)'},{transform:'scale(1.32) rotate(8deg)',filter:'brightness(1.8)',offset:.5},{transform:'scale(.93) rotate(-3deg)',filter:'none',offset:.75},{transform:'none'}],{duration:520,easing:'ease-out'});
       e.firstChild.animate([{transform:'translateY(-14px) scale(1.25)'},{transform:'none'}],{duration:380,delay:330,easing:'cubic-bezier(.3,2,.5,1)',fill:'backwards'});
@@ -546,14 +612,16 @@ function gacha(){ // カプセルが1つずつ光って開き、今回の3体が
   };
   const decide=()=>{ // 3体そろった
     if(!alive())return;dress();
-    const same=f=>TEAM.every(d=>d[f]===TEAM[0][f]),msg=same('c')?CHARS[TEAM[0].c].name+'そろい踏み！':same('k')?TYPES[TEAM[0].k]+'だらけ！':new Set(TEAM.map(d=>d.k)).size===3?'バランス最高！':'この3体に決定！';
+    const on=sets();$('sets').innerHTML=on.map(s=>`<b>セット「${s.n}」${s.d}</b>`).join('');
+    if(!calm)[...$('sets').children].forEach((e,i)=>e.animate([{transform:'scale(0)'},{transform:'scale(1.15)',offset:.7},{transform:'none'}],{duration:380,delay:350+i*160,easing:'ease-out',fill:'backwards'}));
+    const msg=allSame('c')?CHARS[TEAM[0].c].name+'そろい踏み！':allSame('k')?TYPES[TEAM[0].k]+'だらけ！':on.length?'セット発動！':new Set(TEAM.map(d=>d.k)).size===3?'バランス最高！':'この3体に決定！';
     const g=$('gt'),o=$('ov');g.textContent=msg;g.classList.add('fix');
     if(!calm)g.animate([{transform:'scale(3)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.6},{transform:'none'}],{duration:420,easing:'ease-in'});
     light('#fff',.75,520);spray(o.clientWidth/2,o.clientHeight/2,70,PARTY,0,1);caps.forEach((e,i)=>{const [x,y]=at(e);ring(x,y,TYPEC[TEAM[i].k]);spray(x,y,10,PARTY,170)});
     boom(.4);buzz([50,40,50,40,120]);tune([523,659,784,1047,784,1047,1319,1568],80);
     const b=$('gachago');b.textContent='この3体で攻める';b.classList.add('beat');armed(b,play);
   };
-  armed($('gachago'),()=>{if(fast||open>2)return;fast=true;next()});
+  const born=performance.now();armed($('gachago'),()=>{if(fast||open>2||performance.now()-born<1100)return;fast=true;next()});
   [600,1650,2700].forEach((ms,i)=>{setTimeout(()=>{if(!fast&&open===i)heat()},ms);setTimeout(()=>{if(!fast&&open===i)next()},ms+480)});
 }
 function title(){
@@ -774,7 +842,7 @@ function hud(){
   set('score',Math.round(scoreShown),v=>$('score').textContent=v.toLocaleString()+'点');
   set('hp',S.shown.toFixed(3),v=>$('hp').firstChild.style.transform=`scaleX(${v})`);set('hpt',`${world().name} ${Math.max(0,Math.ceil(S.hp))} / ${S.max}`,v=>$('hp').lastChild.textContent=v);
   TEAM.forEach((u,i)=>set('can'+i,mode==='play'&&S.mana>=u.cost,v=>$('u'+i).classList.toggle('ready',v)));
-  const free=S.fever>0;set('mana',(S.mana/CFG.manaMax).toFixed(3),v=>$('mana').firstChild.style.transform=`scaleX(${v})`);set('manat',(free?'超回復！ ':'')+'マナ '+Math.floor(S.mana),v=>$('mana').lastChild.textContent=v);
+  const free=S.fever>0;set('mana',(S.mana/manaMax()).toFixed(3),v=>$('mana').firstChild.style.transform=`scaleX(${v})`);set('manat',(free?'超回復！ ':'')+'マナ '+Math.floor(S.mana),v=>$('mana').lastChild.textContent=v);
   const p=free?S.fever/(CFG.feverTime+UP.fever):S.gauge/100;set('fe',p.toFixed(2),v=>$('fever').firstChild.style.transform=`scaleY(${v})`);
   set('fl',free?S.fever.toFixed(1)+'秒':S.gauge>=100?'押せ！':Math.floor(S.gauge)+'%',v=>$('fl').textContent=v);set('on',S.gauge>=100,v=>$('fever').classList.toggle('on',v));
 }
@@ -797,10 +865,10 @@ function frame(t){
   draw();hud();requestAnimationFrame(frame);
 }
 // 開発用: コンソールで SLIME.sim(true) を呼ぶと、お手本が何ステージまで行けるかを試算
-window.SLIME={CFG,ROSTER,TOWERS,teams:[],nameOf,get team(){return TEAM},set team(a){TEAM=a;dress()},get state(){return{mode,stage:UP.stage,S,UP}},
+window.SLIME={CFG,ROSTER,TOWERS,teams:[],nameOf,get team(){return TEAM},set team(a){TEAM=a;dress();resetUp()},CARDS,sets,usable,get state(){return{mode,stage:UP.stage,S,UP}},
   scores:[],setMode:id=>setMode(MODES.find(m=>m.id===id)),world,
   sim(smart=true,runs=20,way='',cap=60,team){this.scores=[];this.teams=[];const keep=[UP,S,mode,TEAM],res=[];const so=sound;sound=false;mode='sim';
-    for(let r=0;r<runs;r++){UP=newUp();TEAM=team||drawTeam();this.teams.push(TEAM);for(;UP.stage<cap;UP.stage++){newStage();bot.next=1;bot.wait=0;mode='play';if(way)S.lane=way==='short'?S.map.short:1-S.map.short;let i=0;while(mode==='play'&&S.t>DT*2&&i++<9999){runBot(DT,smart);step(DT);parts=[];texts=[];rings=[];pops=[]}if(mode!=='win')break;pick(CARDS.filter(usable)).f(UP)}res.push(UP.stage);this.scores.push(UP.score)}
+    for(let r=0;r<runs;r++){TEAM=team||drawTeam();resetUp();this.teams.push(TEAM);for(;UP.stage<cap;UP.stage++){newStage();bot.next=1;bot.wait=0;mode='play';if(way)S.lane=way==='short'?S.map.short:1-S.map.short;let i=0;while(mode==='play'&&S.t>DT*2&&i++<9999){runBot(DT,smart);step(DT);parts=[];texts=[];rings=[];pops=[]}if(mode!=='win')break;pick(CARDS.filter(usable)).f(UP)}res.push(UP.stage);this.scores.push(UP.score)}
     [UP,S,mode,TEAM]=keep;sound=so;stop=0;shake=0;punch=0;flashA=0;rays=0;banner=null;return res.sort((a,b)=>a-b)}};
 
 function start(d){
