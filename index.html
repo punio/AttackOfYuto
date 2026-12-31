@@ -72,6 +72,11 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 #cards button:hover{background:#fff3b8}
 #cards button.rare{background:var(--sun)}
 #cards .big{font-size:19px;display:block}
+#reroll{border:4px solid var(--ink);border-radius:16px;background:#0b72b8;color:#fff;font-size:18px;padding:8px 26px;box-shadow:0 5px 0 #0006}
+#reroll:disabled{background:#6d6480;box-shadow:none;cursor:default}
+.tots{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.tot{background:var(--ink);color:#fff;border-radius:10px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.tot i{font-style:normal;color:#ffd21f}.tot b{color:#ffd21f;font-size:18px}
 @media(min-width:760px) and (min-aspect-ratio:1/1){
  #app{grid-template:"stage hud" auto "stage ctl" minmax(0,1fr) / minmax(0,1fr) 340px}
  #stage{border:0;border-right:4px solid var(--ink)}
@@ -83,7 +88,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 @media(min-width:760px) and (min-aspect-ratio:1/1) and (max-height:480px){
  #hud,#ctl{padding:8px 12px;gap:6px}#stats .big{font-size:17px}#btns{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#help{display:none}
 }
-@media(max-height:700px){#ov{gap:6px;padding:6px 12px}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:38px}#ov .note p{display:none}#pick button{height:46px}#pick img{height:34px}.go{padding:6px 30px;font-size:21px}}
+@media(max-height:700px){#ov h2:has(+p+#cards){font-size:22px}#ov p:has(+#cards){display:none}#cards{gap:5px}#ov:has(#cards){gap:4px;padding:4px 12px}#reroll{font-size:15px;padding:1px 18px;border-width:3px;box-shadow:none}#cards button{padding:4px 12px 6px;font-size:14px;line-height:1.3}#cards .big{font-size:17px}.tots{margin-top:3px}.tot{padding:0 8px;font-size:13px}.tot b{font-size:16px}#ov{gap:6px;padding:6px 12px}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:38px}#ov .note p{display:none}#pick button{height:46px}#pick img{height:34px}.go{padding:6px 30px;font-size:21px}}
 @media(prefers-reduced-motion:reduce){#fever.on{animation:none}}
 </style>
 </head>
@@ -134,13 +139,30 @@ const CARDS=[
   {n:'むちむちボディ',d:'Yutoの体力 +60%',             f:u=>u.slimeHp*=1.6},
   {n:'ぜんりょく疾走',d:'全員の足の速さ +20%',             f:u=>u.spd*=1.2},
   {n:'マナの泉',      d:'マナ回復 +35%',                   f:u=>u.regen*=1.35},
-  {n:'大火力ボム',    d:'爆弾Yutoの爆発の範囲と威力がアップ',   f:u=>{u.bomb*=1.5;u.bombR+=16}},
+  {n:'大火力ボム',    d:'爆弾Yutoの爆発の威力 +50%、範囲 +16',   f:u=>{u.bomb*=1.5;u.bombR+=16}},
   {n:'マトリョーシカ',d:'重装Yutoが倒れるとYuto6人が出る',f:u=>u.nest+=6},
   {n:'石頭',          d:'城へのダメージ +40%',             f:u=>u.castle*=1.4},
   {n:'金ぴか体質',    d:'成金Yutoの確率 +5%',            rare:1,f:u=>u.jack+=.05},
-  {n:'終わらない祭り',d:'フィーバー +2.5秒、ゲージも速くたまる',f:u=>{u.fever+=2.5;u.charge*=1.3}},
+  {n:'終わらない祭り',d:'フィーバー +2.5秒、たまる速さ +30%',f:u=>{u.fever+=2.5;u.charge*=1.3}},
   {n:'鉄のヨロイ',    d:'重装Yutoの体力 +70%',               f:u=>u.tankHp*=1.7},
 ];
+
+// カードに出す合計値。[見出し, 強化の状態から値を出す式]。選ぶ前と後の両方をこの式で計算する
+const num=v=>(Math.round(v*10)/10).toLocaleString();
+const TOTALS={
+  'ぶんれつ':[['マナ1で出る数',u=>u.multi+'人']],
+  'むちむちボディ':[['体力',u=>num(Math.round(UNITS[0].hp*u.slimeHp))]],
+  'ぜんりょく疾走':[['足の速さ',u=>num(u.spd*100)+'%']],
+  'マナの泉':[['毎秒の回復',u=>num(CFG.manaRegen*u.regen)]],
+  '大火力ボム':[['威力',u=>num(62*u.bomb)],['範囲',u=>num(66+u.bombR)]],
+  'マトリョーシカ':[['出る人数',u=>u.nest+'人']],
+  '石頭':[['城へのダメージ',u=>num(u.castle*100)+'%']],
+  '金ぴか体質':[['出る確率',u=>num((CFG.jackpot+u.jack)*100)+'%']],
+  '終わらない祭り':[['長さ',u=>num(CFG.feverTime+u.fever)+'秒'],['たまる速さ',u=>num(u.charge*100)+'%']],
+  '鉄のヨロイ':[['体力',u=>num(Math.round(UNITS[2].hp*u.tankHp))]],
+};
+function totals(card){const after={...UP};card.f(after);
+  return TOTALS[card.n].map(([l,f])=>`<span class="tot"><span>${l}</span> ${f(UP)} <i>→</i> <b>${f(after)}</b></span>`).join('')}
 
 const W=400,H=610,TAU=Math.PI*2,INK='#2b1238',$=i=>document.getElementById(i);
 const rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -390,9 +412,16 @@ function show(html,dim){$('ov').innerHTML=html;$('ov').className=dim?'dim':'';$(
 function armed(el,fn){const t=performance.now();el.onclick=()=>{if(performance.now()-t>450)fn()}} // 連打の誤タップ防止
 function choose(){
   mode='pick';
-  const c=[...CARDS].sort(()=>Math.random()-.5).slice(0,3);
-  show(`<h2>ごほうびを1つ選ぶ</h2><p>のこり ${Math.ceil(S.t)}秒で突破、最大 ${S.maxCombo}コンボ</p><div id="cards">${c.map(x=>`<button${x.rare?' class="rare"':''}><span class="big">${x.n}</span>${x.d.replaceAll('Yuto',CH.name)}</button>`).join('')}</div>`,1);
-  [...$('cards').children].forEach((b,i)=>armed(b,()=>{c[i].f(UP);UP.stage++;tune([659,988],70);play()}));
+  let left=1+Math.floor(UP.stage/5),c=[]; // 引き直せる回数: 1回から始まり、ステージ5の倍数ごとに +1
+  const deal=again=>{
+    c=CARDS.filter(x=>!c.includes(x)).sort(()=>Math.random()-.5).slice(0,3); // 引き直すと、今の3枚以外から出る
+    show(`<h2>ごほうびを1つ選ぶ</h2><p>のこり ${Math.ceil(S.t)}秒で突破、最大 ${S.maxCombo}コンボ</p><div id="cards">${c.map(x=>`<button${x.rare?' class="rare"':''}><span class="big">${x.n}</span>${x.d.replaceAll('Yuto',CH.name)}<span class="tots">${totals(x)}</span></button>`).join('')}</div><button id="reroll"${left?'':' disabled'}>${left?`引き直す（あと${left}回）`:'引き直しは終わり'}</button>`,1);
+    const bs=[...$('cards').children];
+    bs.forEach((b,i)=>armed(b,()=>{c[i].f(UP);UP.stage++;tune([659,988],70);play()}));
+    armed($('reroll'),()=>{if(left<1)return;left--;tune([440,554,659,880],45);deal(1)});
+    if(again&&!calm)bs.forEach((b,i)=>b.animate([{transform:'rotateX(90deg) scale(.8)'},{transform:'rotateX(0) scale(1.05)',offset:.7},{transform:'none'}],{duration:320,delay:i*70,fill:'backwards',easing:'ease-out'}));
+  };
+  deal();
 }
 function lose(){
   if(mode==='demo'){newStage();return}
