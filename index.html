@@ -57,6 +57,10 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 #routes .near{background:#d81b66}#routes .far{background:#0b72b8}
 #routes .big{font-size:clamp(26px,8vw,36px)}
 #routes b{margin-top:4px;background:#fff;color:var(--ink);border-radius:10px;padding:2px 10px;font-size:14px}
+#modes{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;width:min(100%,340px)}
+#modes button{border:4px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font-size:13px;line-height:1.25;padding:5px 0;white-space:nowrap}
+#modes small{display:block;font-size:10.5px}
+#modes [aria-pressed=true]{background:#ff3d8b;color:#fff;box-shadow:0 4px 0 var(--ink)}
 #pick{display:flex;gap:10px;width:min(100%,340px)}
 #pick button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:58px;border:4px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);font-size:18px}
 #pick img{height:42px;max-width:56px;object-fit:contain}
@@ -88,7 +92,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;disp
 @media(min-width:760px) and (min-aspect-ratio:1/1) and (max-height:480px){
  #hud,#ctl{padding:8px 12px;gap:6px}#stats .big{font-size:17px}#btns{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#help{display:none}
 }
-@media(max-height:700px){#ov h2:has(+p+#cards){font-size:22px}#ov p:has(+#cards){display:none}#cards{gap:5px}#ov:has(#cards){gap:4px;padding:4px 12px}#reroll{font-size:15px;padding:1px 18px;border-width:3px;box-shadow:none}#cards button{padding:4px 12px 6px;font-size:14px;line-height:1.3}#cards .big{font-size:17px}.tots{margin-top:3px}.tot{padding:0 8px;font-size:13px}.tot b{font-size:16px}#ov{gap:6px;padding:6px 12px}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:38px}#ov .note p{display:none}#pick button{height:46px}#pick img{height:34px}.go{padding:6px 30px;font-size:21px}}
+@media(max-height:700px){#ov h2:has(+p+#cards){font-size:22px}#ov p:has(+#cards){display:none}#cards{gap:5px}#ov:has(#cards){gap:4px;padding:4px 12px}#reroll{font-size:15px;padding:1px 18px;border-width:3px;box-shadow:none}#cards button{padding:4px 12px 6px;font-size:14px;line-height:1.3}#cards .big{font-size:17px}.tots{margin-top:3px}.tot{padding:0 8px;font-size:13px}.tot b{font-size:16px}#ov{gap:5px;padding:4px 12px}#modes small{display:none}#modes button{padding:4px 0}#ov ol{margin:2px 0}.who{margin:3px 0 0}#ov h1{font-size:28px;-webkit-text-stroke-width:8px}#ov .note{padding:6px 12px}.who img{height:32px}#ov .note p{display:none}#pick button{height:46px}#pick img{height:34px}.go{padding:6px 30px;font-size:21px}}
 @media(prefers-reduced-motion:reduce){#fever.on{animation:none}}
 </style>
 </head>
@@ -124,8 +128,13 @@ const CFG={
   feverRegen:3,       // フィーバー中のマナ回復の倍率
   comboTime:1.6,      // コンボが切れるまでの秒数
 };
-const UNITS=[
-  {name:'Yuto',    cost:1,hp:10, spd:78,dmg:1, r:11,gap:6},
+// 難易度。選ぶと cfg の数字が上の CFG に入る。score はスコアの倍率
+const MODES=[
+  {id:'normal',name:'ふつう',note:'得点が一番のびる',cfg:{castleGrow:1.5,towerHpGrow:1.17,towerDmgGrow:1.17,shortTowers:3,towerCap:7,buildMin:5,manaRegen:5,score:1}},
+  {id:'easy',name:'かんたん',note:'得点は少なめ',cfg:{castleGrow:1.32,towerHpGrow:1.12,towerDmgGrow:1.11,shortTowers:3,towerCap:6,buildMin:6.5,manaRegen:5.5,score:.12}},
+  {id:'super',name:'すげーかんたん',note:'得点はわずか',cfg:{castleGrow:1.2,towerHpGrow:1.08,towerDmgGrow:1.07,shortTowers:2,towerCap:5,buildMin:9,manaRegen:6,score:.012}},
+];
+const UNITS=[  {name:'Yuto',    cost:1,hp:10, spd:78,dmg:1, r:11,gap:6},
   {name:'爆弾Yuto',cost:5,hp:42, spd:88,dmg:5, r:13,gap:20},
   {name:'重装Yuto',cost:8,hp:190,spd:50,dmg:8, r:20,gap:34},
 ];
@@ -202,7 +211,12 @@ const MAPS=[0,1].map(short=>{ // short = 近道がある側 (0:左 1:右)
 // ---------- 状態 ----------
 let S,UP,mode='demo',best=0,sound=true,shake=0,stop=0;
 let parts=[],texts=[],rings=[],pops=[],banner=null,flashC="#fff",flashA=0,flashT=0,punch=0,rays=0,raysC="#ffd21f";
-try{best=+localStorage.getItem('slime-best')||0;sound=localStorage.getItem('slime-mute')!=='1'}catch{}
+try{sound=localStorage.getItem('slime-mute')!=='1'}catch{}
+let MODE=MODES[0];
+const bestKey=()=>'slime-best'+(MODE.id==='normal'?'':'-'+MODE.id); // 自己ベストは難易度ごと
+function setMode(m){MODE=m;Object.assign(CFG,m.cfg);best=0;try{best=+localStorage.getItem(bestKey())||0}catch{}}
+{let id;try{id=localStorage.getItem('slime-mode')}catch{}setMode(MODES.find(m=>m.id===id)||MODES[0])}
+const gain=v=>{UP.score+=v*CFG.score};
 const newUp=()=>({multi:1,slimeHp:1,tankHp:1,spd:1,regen:1,bomb:1,bombR:0,nest:0,castle:1,jack:0,fever:0,charge:1,score:0,stage:1});
 function newStage(){
   const n=UP.stage;
@@ -210,7 +224,7 @@ function newStage(){
   S.hp=S.max;parts=[];texts=[];rings=[];pops=[];rays=0;
   // 近道は最初から守りが固い。遠回りは手薄に見えて、奥に伏兵が隠れている
   const mix=l=>S.map.slots.filter(s=>s.lane===l).sort(()=>Math.random()-.5),near=mix(S.map.short),far=mix(1-S.map.short);
-  near.slice(0,Math.min(7,CFG.shortTowers+(n*.6|0))).forEach(s=>addTower(s,0));
+  near.slice(0,Math.min(CFG.towerCap,CFG.shortTowers+(n*.6|0))).forEach(s=>addTower(s,0));
   const seen=Math.min(3,CFG.longTowers+(n/4|0));
   far.slice(0,seen).forEach(s=>addTower(s,0));S.ambush=far.slice(seen,seen+Math.min(5,CFG.longAmbush+(n*.4|0)));
 }
@@ -307,7 +321,7 @@ function fever(){
 function charge(v){if(S.fever<=0){const b=S.gauge;S.gauge=Math.min(100,S.gauge+v*UP.charge);if(b<100&&S.gauge>=100)tune([880,1320],90)}}
 function hurtTower(t,d){
   if(t.dead)return;t.hp-=d;t.hurt=.18;say(t.x+rnd(12,-12),t.y-26,Math.round(d),18,'#ff8a1f',.6);burst(t.x,t.y-8,7,['#fff','#ffd21f'],230,3,3);
-  if(t.hp<=0){t.dead=1;S.kills++;UP.score+=300;S.mana=Math.min(CFG.manaMax,S.mana+6);charge(22);burst(t.x,t.y,24,['#c0632b','#fff','#8b8fa8'],270,8,0,120);burst(t.x,t.y,12,['#5a5266','#8b8fa8'],90,20,2);burst(t.x,t.y,16,FIRE,360,4,3);burst(t.x,t.y,10,['#ffd21f','#fff'],220,9,1,110);wave(t.x,t.y,95,'#ffd21f',.5);pop(t.x,t.y-14,'タワー破壊！',26,'#ffd21f',1);say(t.x,t.y+22,'マナ+6',16,'#7dffce',1);bump(10);zoom(.03);flash('#fff',.3);buzz(35);stop=.07;boom(.32)}
+  if(t.hp<=0){t.dead=1;S.kills++;gain(300);S.mana=Math.min(CFG.manaMax,S.mana+6);charge(22);burst(t.x,t.y,24,['#c0632b','#fff','#8b8fa8'],270,8,0,120);burst(t.x,t.y,12,['#5a5266','#8b8fa8'],90,20,2);burst(t.x,t.y,16,FIRE,360,4,3);burst(t.x,t.y,10,['#ffd21f','#fff'],220,9,1,110);wave(t.x,t.y,95,'#ffd21f',.5);pop(t.x,t.y-14,'タワー破壊！',26,'#ffd21f',1);say(t.x,t.y+22,'マナ+6',16,'#7dffce',1);bump(10);zoom(.03);flash('#fff',.3);buzz(35);stop=.07;boom(.32)}
 }
 function explode(x,y,pow){
   const R=66+UP.bombR;rings.push({x,y,R,l:.32,m:.32,c:'#ff8a1f'},{x,y,R:R*.6,l:.2,m:.2,c:'#fff'});wave(x,y,R*1.5,'#ffd21f',.42);burst(x,y,16,FIRE,300,8);burst(x,y,12,FIRE,420,4,3);burst(x,y,7,['#4b3a5e','#6d6480'],80,20,2);pop(x,y-10,pick(['ドカーン！','ボンッ！','ドゴォ！']),pow<1?20:30,'#ff8a1f');bump(pow<1?4:7);zoom(.02);buzz(20);boom();
@@ -324,7 +338,8 @@ function hit(u,d){u.hp-=d;if(parts.length<300)burst(u.x,u.y-8,u.k===2||u.gold?4:
 function arrive(u){
   u.dead=1;const d=u.dmg*UP.castle*(S.fever>0?1.5:1);S.hp-=d;S.hitT=.14;
   S.combo++;S.comboT=CFG.comboTime;S.maxCombo=Math.max(S.maxCombo,S.combo);
-  UP.score+=Math.round(10*d*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(CFG.manaMax,S.mana+CFG.manaOnHit);charge(u.k||u.gold?6:2.2);
+  // ふつうは与えたダメージがそのまま得点。やさしい難易度は城の体力にかかわらず、ステージ数に応じた得点にする
+  gain(10*d*(MODE.id==='normal'?1:Math.min(1,CFG.castleHp*UP.stage/S.max))*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(CFG.manaMax,S.mana+CFG.manaOnHit);charge(u.k||u.gold?6:2.2);
   beep('hit',note(S.combo),.1,'triangle',.13);
   const heavy=u.k||u.gold,hue=`hsl(${S.combo*9%360} 95% 62%)`;
   burst(u.x,98,u.gold?30:heavy?14:4,[hue,'#fff'],heavy?340:230,heavy?5:3.5,3);
@@ -345,7 +360,7 @@ function step(dt){
     S.t-=dt;S.mana=Math.min(CFG.manaMax,S.mana+CFG.manaRegen*UP.regen*(S.lane===1-S.map.short?CFG.longRegen:1)*(S.fever>0?CFG.feverRegen:1)*dt);
     if((S.comboT-=dt)<0)S.combo=0;
     if((S.build-=dt)<=0){
-      S.build=Math.max(5,CFG.buildEvery-UP.stage*.35);
+      S.build=Math.max(CFG.buildMin,CFG.buildEvery-UP.stage*.35);
       const ok=S.map.slots.filter(s=>s.lane===S.lane&&!S.ambush.includes(s)&&!S.towers.some(t=>t.slot===s));
       if(ok.length){const s=pick(ok);addTower(s,2);pop(s.x,s.y-20,'増援！',20,'#fff',1);wave(s.x,s.y+10,50,'#5db7ff',.6)}
     }
@@ -404,7 +419,7 @@ function win(){
   S.hp=0;
   if(mode==='demo'){newStage();return}
   mode='win';winT=WIN;rays=3;raysC='#ffd21f';flash('#fff',.75);zoom(.14);buzz([80,50,80,50,160]);wave(200,80,420,'#fff',.9);wave(200,80,300,'#ffd21f',.7);
-  const b=Math.ceil(S.t)*50*UP.stage;UP.score+=b;stop=.18;bump(12);boom(.4);shout(world().name+'をぶっこわした！','#ffd21f',1.5);
+  gain(Math.ceil(S.t)*50*UP.stage);stop=.18;bump(12);boom(.4);shout(world().name+'をぶっこわした！','#ffd21f',1.5);
   for(let i=0;i<5;i++)burst(rnd(260,140),rnd(100,40),26,PARTY,380,8,i%2?1:3,60);for(const x of[20,110,200,290,380])burst(x,20,26,PARTY,260,7,4,20);
   tune([523,659,784,1047,784,1047,1319],90);
 }
@@ -425,9 +440,9 @@ function choose(){
 }
 function lose(){
   if(mode==='demo'){newStage();return}
-  mode='over';tune([392,330,262,196],130);
-  const rec=!UP.test&&UP.score>best,left=Math.max(1,Math.ceil(S.hp/S.max*100));if(rec){best=UP.score;try{localStorage.setItem('slime-best',best)}catch{}}
-  show(`<h2>${left<=25?'おしい！':'時間切れ'}</h2><p>ステージ ${UP.stage}、${world().name}の体力はあと ${left}%</p><p class="big" style="font-size:40px">${UP.score.toLocaleString()}</p><p>${rec?'自己ベスト更新！':'自己ベスト '+best.toLocaleString()}</p><button class="go" id="again">もう1回</button><button class="sub" id="change">キャラを変える</button>`,1);
+  mode='over';UP.score=Math.round(UP.score);tune([392,330,262,196],130);
+  const rec=!UP.test&&UP.score>best,left=Math.max(1,Math.ceil(S.hp/S.max*100));if(rec){best=UP.score;try{localStorage.setItem(bestKey(),best)}catch{}}
+  show(`<h2>${left<=25?'おしい！':'時間切れ'}</h2><p>${MODE.name}・ステージ ${UP.stage}、${world().name}の体力はあと ${left}%</p><p class="big" style="font-size:40px">${UP.score.toLocaleString()}</p><p>${rec?'自己ベスト更新！':'自己ベスト '+best.toLocaleString()}</p><button class="go" id="again">もう1回</button><button class="sub" id="change">キャラ・難易度を変える</button>`,1);
   armed($('again'),fresh);armed($('change'),()=>{begin();newStage();banner=null;mode='demo';title()});
 }
 function play(){ // まず道を選ぶ。選ぶまで時間は進まない
@@ -435,7 +450,7 @@ function play(){ // まず道を選ぶ。選ぶまで時間は進まない
   const w=world(),m=S.map,count=l=>S.towers.filter(t=>t.lane===l).length;
   const card=l=>l===m.short?`<button id="r${l}" class="near"><span class="big">近道</span><span>道が短い</span><span>守りが激しい</span><span>すぐ城に届く</span><b>見えるタワー ${count(l)}</b></button>`
     :`<button id="r${l}" class="far"><span class="big">遠回り</span><span>道が長い</span><span>守りはゆるそう…？</span><span>マナ回復アップ</span><b>見えるタワー ${count(l)}</b></button>`;
-  show(`<div class="ask"><span>ステージ ${UP.stage} ${w.name}</span><h2>どっちの道で攻める？</h2></div><div id="routes">${card(0)}${card(1)}</div>`);$('ov').className='route';
+  show(`<div class="ask"><span>${MODE.name}　ステージ ${UP.stage} ${w.name}</span><h2>どっちの道で攻める？</h2></div><div id="routes">${card(0)}${card(1)}</div>`);$('ov').className='route';
   for(const l of[0,1])armed($('r'+l),()=>route(l));
 }
 function route(l){
@@ -443,11 +458,12 @@ function route(l){
   S.lane=l;mode='play';{const c=l===S.map.short?'#ff3d8b':'#38b6ff',q=S.map.path[l];flash(c,.4);zoom(.08);bump(6);buzz(30);for(let i=10;i<q.length;i+=14)burst(q[i].x,q[i].y,2,[c,'#fff'],190,7,1);wave(q[20].x,580,200,c,.6)}$('ov').hidden=true;tune([523,784],70);shout(l===S.map.short?'近道を強行突破！':'遠回りで攻める！',l===S.map.short?'#ff3d8b':'#5fc8ff',1.1);
 }
 // 確認用: URLの最後に #stage5 や #stage10 を付けると、そのステージから始まる(強化はおまかせ、ベストは記録しない)
-function begin(){UP=newUp();const n=Math.min(30,+(/^#stage(\d+)$/.exec(location.hash)||[])[1]||1);if(n>1){UP.test=1;UP.stage=n;for(let i=1;i<n;i++)pick(CARDS).f(UP)}}
+function begin(){UP=newUp();const n=Math.min(60,+(/^#stage(\d+)$/.exec(location.hash)||[])[1]||1);if(n>1){UP.test=1;UP.stage=n;for(let i=1;i<n;i++)pick(CARDS).f(UP)}}
 function fresh(){wake();begin();play()}
 function title(){
   const role=['城をけずる','タワーを爆破','攻撃を受ける盾'];
   show(`<h1>進撃のYuto</h1><div id="pick" role="group" aria-label="キャラを選ぶ">${CHARS.map(c=>`<button id="ch-${c.id}"><img src="${ART[c.art[0]]}" alt="">${c.name}</button>`).join('')}</div>
+<div id="modes" role="group" aria-label="難易度を選ぶ">${MODES.map(m=>`<button id="m-${m.id}">${m.name}<small>${m.note}</small></button>`).join('')}</div>
 <div class="note"><b class="big">45秒で殿さまの城をこわせ！</b>
 <ol><li>攻める道を選ぶ（近道か遠回り）</li><li>キャラのボタンを押すと一斉出撃</li></ol>
 <div class="who">${role.map(r=>`<div><img alt=""><b></b><span>${r}</span></div>`).join('')}</div>
@@ -456,6 +472,8 @@ function title(){
     CHARS.forEach(o=>$('ch-'+o.id).setAttribute('aria-pressed',o===c));
     document.querySelectorAll('.who>div').forEach((d,i)=>{d.children[0].src=ART[c.art[i]];d.children[1].textContent=unitName(i)})};
   CHARS.forEach(c=>$('ch-'+c.id).onclick=()=>{wake();pickChar(c)});pickChar(CH);
+  const pickMode=m=>{setMode(m);try{localStorage.setItem('slime-mode',m.id)}catch{}MODES.forEach(o=>$('m-'+o.id).setAttribute('aria-pressed',o===m))};
+  MODES.forEach(m=>$('m-'+m.id).onclick=()=>{wake();pickMode(m)});pickMode(MODE);
   $('start').onclick=fresh;
 }
 // ---------- お手本プレイ(タイトル裏と、バランス確認用) ----------
@@ -525,7 +543,22 @@ const WORLDS=[
   {from:10,name:'東京タワー',castle:pic('castle-tokyo',128,1),towers:TK,back:pic('back-tokyo',76,1),props:[pic('prop-building',68,1),pic('prop-taxi',26,1)],crack:.55,city:1,
    sky:['#1d2a5c','#ff9a5c'],ground:'#93a0b3',stripe:'#a2aec0',tuft:'#7b889c',slot:'#6c798e99',road:[[50,INK],[44,'#eef1f6'],[38,'#4b5263']]},
 ];
-const world=()=>WORLDS.filter(w=>UP.stage>=w.from).pop();
+// 5ステージごとに次の舞台へ。3つを1周するたびに色が抜ける: 0 色あり / 1 彩度を落とす / 2 白黒の濃淡 / 3 白黒くっきり
+const TONES=['','色あせた','灰色の','白黒の'],WC={};
+const world=()=>{const i=Math.floor(UP.stage/5);return WC[i]??=(()=>{const tone=Math.min(3,Math.floor(i/3)),w=WORLDS[i%3];return{...w,tone,name:TONES[tone]+w.name}})()};
+function recolor(c,tone){ // canvas の色を直接書き換える(ctx.filter が使えないブラウザでも動く)
+  if(!tone||!c.width||!c.height)return c;
+  const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const y=d[i]*.3+d[i+1]*.59+d[i+2]*.11;
+    if(tone===1)for(let j=0;j<3;j++)d[i+j]=y+(d[i+j]-y)*.3;
+    else d[i]=d[i+1]=d[i+2]=tone===2?y:(y-125)*5+128}
+  g.putImageData(im,0,0);return c;
+}
+function toned(s,tone){ // 城とタワーの絵の、色を抜いた版(作ったら使い回す)
+  if(!tone||!s.c)return s;const m=s.tn??={};
+  if(m[tone]?.src!==s.c){const c=document.createElement('canvas');c.width=s.c.width;c.height=s.c.height;c.getContext('2d').drawImage(s.c,0,0);m[tone]={w:s.w,h:s.h,src:s.c,c:recolor(c,tone)}}
+  return m[tone];
+}
 const cv=$('c'),cx=cv.getContext('2d');
 function resize(){
   const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -553,12 +586,13 @@ function paint(){ // 動かない背景を1枚に描いておく
   for(let x=-40;x>x0-30;x-=62)for(let y=100;y<H+20;y+=88){const e=R()*36;tr.push([x-e,y+R()*40,.9+R()*.5],[W-x+e,y+R()*40,.9+R()*.5])}
   tr.filter(([x,y])=>y<80||!PATH.some(p=>p.some(q=>Math.abs(q.x-x)<44&&q.y>y-38&&q.y<y+46))&&!SLOTS.some(s=>Math.hypot(s.x-x,s.y-y)<42)).sort((a,b)=>a[1]-b[1]).forEach(([x,y,s],i)=>{const p=w.props[i%3===2&&w.props[1]?1:0],h=p.h*s,pw=p.w*s;if(!p.c)return;
     g.fillStyle='#2b123833';g.beginPath();g.ellipse(x+3,y+20,pw*.42,5*s,0,0,TAU);g.fill();g.drawImage(p.c,x-pw/2,y+22-h,pw,h)});
+  recolor(bg,w.tone);
 }
 Promise.all(PICS.map(s=>s.ready)).then(()=>{if(bg)paint()});
 function img(g,s,x,y,kx=1,ky=kx){if(!s.c)return;const w=s.w*kx,h=s.h*ky;g.drawImage(s.c,x-w/2,y-h/2,w,h)}
 function label(g,s,x,y,size,c){g.font=`${size}px ${FONT}`;g.lineWidth=size*.28;g.strokeStyle=INK;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
 function draw(){
-  const g=cx;g.setTransform(1,0,0,1,0,0);if(!bg)return;if(painted!==world().name+S.map.short)paint();const wd=world(),CASTLE=wd.castle,TS=wd.towers;const z=1+punch,sx=rnd(shake,-shake)*dpr*sc*.6,sy=rnd(shake,-shake)*dpr*sc*.6,cw=cv.width,ch=cv.height;
+  const g=cx;g.setTransform(1,0,0,1,0,0);if(!bg)return;if(painted!==world().name+S.map.short)paint();const wd=world(),CASTLE=toned(wd.castle,wd.tone),TS=wd.towers.map(s=>toned(s,wd.tone));const z=1+punch,sx=rnd(shake,-shake)*dpr*sc*.6,sy=rnd(shake,-shake)*dpr*sc*.6,cw=cv.width,ch=cv.height;
   g.drawImage(bg,0,0);if(punch||shake>1)g.drawImage(bg,-cw*punch/2+sx,-ch*punch/2+sy,cw*z,ch*z);
   const k=dpr*sc;g.setTransform(k*z,0,0,k*z,ox*dpr*z-cw*punch/2+sx,oy*dpr*z-ch*punch/2+sy);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
   const now=performance.now()/1000;
@@ -666,8 +700,9 @@ function frame(t){
 }
 // 開発用: コンソールで SLIME.sim(true) を呼ぶと、お手本が何ステージまで行けるかを試算
 window.SLIME={CFG,UNITS,TOWERS,get state(){return{mode,stage:UP.stage,S,UP}},
-  sim(smart=true,runs=20,way=''){const keep=[UP,S,mode],res=[];const so=sound;sound=false;mode='sim';
-    for(let r=0;r<runs;r++){UP=newUp();for(;UP.stage<30;UP.stage++){newStage();bot.next=2;bot.wait=0;mode='play';if(way)S.lane=way==='short'?S.map.short:1-S.map.short;let i=0;while(mode==='play'&&S.t>DT*2&&i++<9999){runBot(DT,smart);step(DT);parts=[];texts=[];rings=[];pops=[]}if(mode!=='win')break;pick(CARDS).f(UP)}res.push(UP.stage)}
+  scores:[],setMode:id=>setMode(MODES.find(m=>m.id===id)),world,
+  sim(smart=true,runs=20,way='',cap=60){this.scores=[];const keep=[UP,S,mode],res=[];const so=sound;sound=false;mode='sim';
+    for(let r=0;r<runs;r++){UP=newUp();for(;UP.stage<cap;UP.stage++){newStage();bot.next=2;bot.wait=0;mode='play';if(way)S.lane=way==='short'?S.map.short:1-S.map.short;let i=0;while(mode==='play'&&S.t>DT*2&&i++<9999){runBot(DT,smart);step(DT);parts=[];texts=[];rings=[];pops=[]}if(mode!=='win')break;pick(CARDS).f(UP)}res.push(UP.stage);this.scores.push(UP.score)}
     [UP,S,mode]=keep;sound=so;stop=0;shake=0;punch=0;flashA=0;rays=0;banner=null;return res.sort((a,b)=>a-b)}};
 
 function start(d){
