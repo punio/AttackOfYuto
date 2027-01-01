@@ -30,7 +30,7 @@ function draw(){
     }else{
       const q=Math.sin(o.ph),s=CHARS[o.U.c].sp[o.gold?3:o.k],big=o.k===2||o.gold;
       g.fillStyle='#2b123833';g.beginPath();g.ellipse(o.x,o.y+11,o.r*1.1,o.r*.35,0,0,TAU);g.fill();
-      const m=o.up?1.35:1;if(o.up){g.globalAlpha=.5;g.fillStyle=`hsl(${(now*240+o.d)%360} 95% 65%)`;g.beginPath();g.arc(o.x,o.y+12-s.h*m/2,s.h*m*.56,0,TAU);g.fill();g.globalAlpha=1} // 強化中は大きく光る
+      const m=(o.up?1.35:1)*(1+Math.min(.5,((o.n||1)-1)*.06));if(o.up){g.globalAlpha=.5;g.fillStyle=`hsl(${(now*240+o.d)%360} 95% 65%)`;g.beginPath();g.arc(o.x,o.y+12-s.h*m/2,s.h*m*.56,0,TAU);g.fill();g.globalAlpha=1} // 強化中は大きく光る
       if(s.f)g.drawImage(s.f[Math.round(q*3)+3],o.x-s.fw*m/2,o.y+12-Math.abs(q)*(big?2:5)-(s.fh-s.w*(big?.042:.102))*m,s.fw*m,s.fh*m);
       if(o.slow>0){g.fillStyle='#8deaffaa';g.beginPath();g.arc(o.x,o.y+12-s.h/2,s.h*.4,0,TAU);g.fill()}
       if((o.k===2||o.gold||o.U.keep)&&o.hp<o.max){const y=o.y+13-s.h;g.fillStyle=INK;g.fillRect(o.x-16,y,32,6);g.fillStyle='#ffd21f';g.fillRect(o.x-14,y+2,28*o.hp/o.max,2.5)}

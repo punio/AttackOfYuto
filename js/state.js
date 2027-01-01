@@ -11,7 +11,7 @@ const gain=v=>{UP.score+=v*CFG.score};
 const newUp=()=>({hpAll:1,sDmg:1,lRegen:1,road:1,nib:1,combo:0,purse:0,start:0,scrap:0,time:0,noice:0,extra:0,hitMana:0,onsen:0,rr:CFG.reroll,multi:1,slimeHp:1,bombHp:1,tankHp:1,spd:1,regen:1,bomb:1,bombR:0,nest:0,castle:1,jack:0,fever:0,charge:1,score:0,stage:1});
 function newStage(){
   const n=UP.stage;
-  S={hp:0,max:Math.round(CFG.castleHp*CFG.castleGrow**(n-1)),t:CFG.time+UP.time,mana:Math.min(manaMax(),CFG.manaStart+UP.start),units:[],towers:[],shots:[],combo:0,comboT:0,maxCombo:0,gauge:0,fever:0,fk:3,push:[0,0],lane:null,map:MAPS[Math.random()*2|0],ambush:[],build:CFG.buildEvery,hitT:0,shown:1,kills:0};
+  S={hp:0,max:Math.round(CFG.castleHp*CFG.castleGrow**(n-1)),t:CFG.time+UP.time,mana:Math.min(manaMax(),CFG.manaStart+UP.start),units:[],towers:[],shots:[],combo:0,comboT:0,maxCombo:0,gauge:0,fever:0,fk:feverRoll(),push:[0,0],lane:null,map:MAPS[Math.random()*2|0],ambush:[],build:CFG.buildEvery,hitT:0,shown:1,kills:0};
   S.hp=S.max;cut=null;parts=[];texts=[];rings=[];pops=[];rays=0;
   // 近道は最初から守りが固い。遠回りは手薄に見えて、奥に伏兵が隠れている
   const mix=l=>S.map.slots.filter(s=>s.lane===l).sort(()=>Math.random()-.5),near=mix(S.map.short),far=mix(1-S.map.short);

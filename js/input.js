@@ -31,7 +31,10 @@ function hud(){
   TEAM.forEach((u,i)=>set('can'+i,mode==='play'&&S.mana>=u.cost,v=>$('u'+i).classList.toggle('ready',v)));
   const free=S.fever>0,mf=manaFever();set('mana',(S.mana/manaMax()).toFixed(3),v=>$('mana').firstChild.style.transform=`scaleX(${v})`);set('manat',(mf?'超回復！ ':'')+'マナ '+Math.floor(S.mana),v=>$('mana').lastChild.textContent=v);
   const p=free?S.fever/(CFG.feverTime+UP.fever):S.gauge/100;set('fe',p.toFixed(2),v=>$('fever').firstChild.style.transform=`scaleY(${v})`);
-  set('fn',!free?'フィーバー':TEAM[S.fk]?nameOf(TEAM[S.fk]):'マナ超回復',v=>{const e=$('fever').children[1];e.textContent=v;e.style.fontSize=v.length>5?'11.5px':''});
-  set('fd',!free?`ランダムで<br>キャラ${CFG.feverPower}倍か<br>マナ回復${CFG.feverRegen}倍`:mf?`マナ回復${CFG.feverRegen}倍<br>全員の速さ・<br>攻撃アップ`:`体力${CFG.feverPower}倍<br>攻撃${CFG.feverPower}倍<br>速さ${CFG.feverSpeed}倍`,v=>$('fd').innerHTML=v); // ボタンの説明
-  set('fl',free?S.fever.toFixed(1)+'秒':S.gauge>=100?'押せ！':Math.floor(S.gauge)+'%',v=>$('fl').textContent=v);set('on',S.gauge>=100,v=>$('fever').classList.toggle('on',v));
+  // フィーバーボタン: ためている間も、次に何が起こるかを出す
+  const d=TEAM[S.fk],ok=S.gauge>=100&&feverTarget(),who=d?nameOf(d):'マナ超回復';
+  set('fn',free?who:'フィーバー',v=>{const e=$('fever').children[1];e.textContent=v;e.style.fontSize=v.length>5?'11.5px':''});
+  set('fd',free?(d?`体力${CFG.feverPower}倍<br>攻撃${CFG.feverPower}倍<br>速さ${CFG.feverSpeed}倍`:`マナ回復${CFG.feverRegen}倍<br>全員の速さ・<br>攻撃アップ`)
+    :d?`${who}<br>${S.gauge>=100&&!ok?'の出撃待ち':`能力${CFG.feverPower}倍`}`:`マナ回復${CFG.feverRegen}倍<br>全員もアップ`,v=>$('fd').innerHTML=v);
+  set('fl',free?S.fever.toFixed(1)+'秒':ok?'押せ！':Math.floor(S.gauge)+'%',v=>$('fl').textContent=v);set('on',ok&&!free,v=>$('fever').classList.toggle('on',v));
 }

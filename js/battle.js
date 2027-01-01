@@ -1,15 +1,19 @@
 // ---------- ゲームの中身 ----------
 function put(U,lane,o={}){
-  if(S.units.length>=260)return null;
-  const k=U.k,hp=U.hp*hpMul(U);
+ const k=U.k,hp=U.hp*hpMul(U);
   const u={U,k,lane,d:rnd(14),off:rnd(11,-11),hp,max:hp,dmg:U.dmg*dmgMul(U),r:U.r,sp:U.spd*spdMul(U)*rnd(1.08,.92),slow:0,ph:rnd(TAU),gold:0,x:0,y:0,...o};
+  
+  // 満員なら合体: うしろのほうの同じキャラに、体力と攻撃を足す(n は何体ぶんか)
+  if(S.units.length>=CFG.unitMax+(u.k||u.gold?50:0)){let h=null,hs=1/0;for(const o of S.units){if(o.dead||o.U!==U||o.gold!==u.gold)continue;const v=o.d+(o.n||1)*40;if(v<hs){hs=v;h=o}}
+    if(h){const m=h.up||1;h.hp+=u.hp*m;h.max+=u.max*m;h.dmg+=u.dmg;h.n=(h.n||1)+1;return h}
+    if(u.k===0&&!u.gold&&S.units.length>=CFG.unitMax+100)return null}
   S.units.push(u);place(u);return u;
 }
 function place(u){const w=S.map.path[u.lane],p=w[clamp(u.d/STEP|0,0,w.length-1)];u.x=p.x+p.nx*u.off;u.y=p.y+p.ny*u.off}
 // 1回押す = 今あるマナで出せるだけ、選んだキャラを一斉に出す
 function send(i,lane){
   const U=TEAM[i],k=U.k,hot=manaFever();let n=0,row=0;
-  while(S.mana>=U.cost&&S.units.length<250){
+  while(S.mana>=U.cost){
     S.mana-=U.cost;n++;
     const m=k===0?UP.multi*(hot?2:1):k===1?1+Math.floor(UP.extra+Math.random()):1;
     for(let i=0;i<m;i++){
@@ -33,12 +37,15 @@ function send(i,lane){
   beep('sp',180,.22,'square',.06,620);if(n*U.cost>=15)boom(.16);
   return n;
 }
-// フィーバーは発動のたびに抽選: fk 0〜2 場に出ているそのキャラを強化 / 3 マナ超回復。場にいないキャラは抽選に入らない
+// フィーバーの中身は、ため始め(ステージ開始時と、前のフィーバーが終わったとき)に抽選: fk 0〜2 場に出ているそのキャラを強化 / 3 マナ超回復
+const feverRoll=()=>Math.random()*4|0;
 const manaFever=()=>S.fever>0&&S.fk===3;
+const feverTarget=()=>S.fk===3||S.units.some(u=>!u.dead&&u.U===TEAM[S.fk]); // 強化する相手が場にいるか
 function fever(){
   if(mode==='win'||mode!=='play'&&mode!=='demo'&&mode!=='sim'||S.gauge<100||S.fever>0)return;
   const out=i=>S.units.filter(u=>!u.dead&&u.U===TEAM[i]);
-  S.fk=pick([0,1,2].filter(i=>out(i).length).concat(3));S.gauge=0;S.fever=CFG.feverTime+UP.fever;
+  if(!feverTarget()){if(mode==='play'){shout(nameOf(TEAM[S.fk])+'を出してから！','#fff',1);beep('no',150,.06,'square',.03,110,180)}return} // 空振りさせない
+  S.gauge=0;S.fever=CFG.feverTime+UP.fever;
   if(S.fk<3)for(const u of out(S.fk)){u.up=CFG.feverPower;u.hp*=u.up;u.max*=u.up}
   if(mode==='play'){cut={k:S.fk,l:1.35,m:1.35};stop=1.35;buzz([30,30,60]);beep('cut',200,.3,'sawtooth',.07,1200);boom(.2);tune([392,523,659],60)} // 見せ場のあいだ、時間は止まる
   else feverGo();
@@ -48,7 +55,7 @@ function feverGo(){ // カットインが終わって、効果が始まる瞬間
   for(const x of[30,120,280,370])burst(x,560,22,PARTY,420,7,4,330);wave(200,320,330,c,.7);wave(200,320,230,'#ffd21f',.6);tune([523,659,784,1047,1319],70);
   S.units.filter(u=>u.up).slice(0,16).forEach(u=>{wave(u.x,u.y,70,c,.5);burst(u.x,u.y,8,[c,'#ffd21f','#fff'],240,7,1,120)});
 }
-function feverEnd(){for(const u of S.units)if(u.up){u.hp/=u.up;u.max/=u.up;u.up=0}}
+function feverEnd(){for(const u of S.units)if(u.up){u.hp/=u.up;u.max/=u.up;u.up=0}S.fk=feverRoll()}
 function charge(v){if(S.fever<=0){const b=S.gauge;S.gauge=Math.min(100,S.gauge+v*UP.charge);if(b<100&&S.gauge>=100)tune([880,1320],90)}}
 function hurtTower(t,d){
   if(t.dead)return;t.hp-=d;t.hurt=.18;say(t.x+rnd(12,-12),t.y-26,Math.round(d),18,'#ff8a1f',.6);burst(t.x,t.y-8,7,['#fff','#ffd21f'],230,3,3);
@@ -63,7 +70,7 @@ function die(u){
   if(u.dead)return;u.dead=1;charge(.5);
   burst(u.x,u.y,u.gold?20:5,[u.gold?'#ffd21f':u.k===0?CHARS[u.U.c].dust:u.k===1?'#4b3a5e':'#ff8a1f','#fff'],170,5);burst(u.x,u.y,u.k||u.gold?6:1,['#fff','#e8e2f0'],50,u.k||u.gold?15:9,2);
   if(u.k===2||u.gold){pop(u.x,u.y-20,'やられた！',20,'#fff');burst(u.x,u.y,10,['#ffd21f','#fff'],240,8,1,90);wave(u.x,u.y,60,'#fff')}
-  if(u.k===1)explode(u.x,u.y,(u.U.i===3?1:.5)*powOf(u.U)*(u.up||1),u.U.rad);
+  if(u.k===1)explode(u.x,u.y,(u.U.i===3?1:.5)*powOf(u.U)*(u.up||1)*(u.n||1),u.U.rad);
   if(u.k===2)for(let i=0;i<UP.nest;i++)put(small(),u.lane,{d:u.d+rnd(14,-14)});
 }
 function hit(u,d){u.hp-=d;if(u.U.i===6&&!u.gold)S.mana=Math.min(manaMax(),S.mana+.25);if(parts.length<300)burst(u.x,u.y-8,u.k===2||u.gold?4:2,['#fff','#ff5a5a'],190,2.5,3);if(u.hp<=0)die(u)}
@@ -71,7 +78,7 @@ function arrive(u){
   u.dead=1;const d=u.dmg*UP.castle*(1+UP.combo*Math.floor(S.combo/10))*(manaFever()?1.5:1)*(u.up||1);S.hp-=d;S.hitT=.14;
   S.combo++;S.comboT=CFG.comboTime;S.maxCombo=Math.max(S.maxCombo,S.combo);
   // ふつうは与えたダメージがそのまま得点。やさしい難易度は城の体力にかかわらず、ステージ数に応じた得点にする
-  gain(10*d*(MODE.id==='normal'?1:Math.min(1,CFG.castleHp*UP.stage/S.max))*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(manaMax(),S.mana+CFG.manaOnHit+(u.U.k===0?UP.hitMana:0));charge(u.k||u.gold?6:2.2);
+  gain(10*d*(MODE.id==='normal'?1:Math.min(1,CFG.castleHp*UP.stage/S.max))*(1+Math.floor(S.combo/10)*.5));S.mana=Math.min(manaMax(),S.mana+(CFG.manaOnHit+(u.U.k===0?UP.hitMana:0))*(u.n||1));charge(u.k||u.gold?6:2.2);
   beep('hit',note(S.combo),.1,'triangle',.13);
   const heavy=u.k||u.gold,hue=`hsl(${S.combo*9%360} 95% 62%)`;
   burst(u.x,98,u.gold?30:heavy?14:4,[hue,'#fff'],heavy?340:230,heavy?5:3.5,3);
@@ -107,10 +114,10 @@ function step(dt){
       S.ambush.forEach((s,i)=>{addTower(s,.5+i*.15);pop(s.x,s.y-24,'！！',34,'#ff3d1f',1);wave(s.x,s.y,80,'#ff3d1f',.6);burst(s.x,s.y+12,12,['#5a5266','#fff'],110,16,2)});S.ambush=[];zoom(.05);flash('#ff3d1f',.4);buzz([30,40,30]);shout('伏兵だ！','#ff8a1f',1.2);bump(6);tune([330,311,294],90);
     }
     if(u.k===1&&(u.cd=(u.cd||0)-dt)<=0)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66){
-      if(u.U.keep){u.cd=u.U.keep/g1('rt'+u.U.i)/roadMul(u.U,'rate');burst(u.x,u.y-34,12,FIRE,260,6,1,200);explode(u.x,u.y-14,powOf(u.U)*(u.up||1),u.U.rad)} // 噴火: 倒れずに何度も
-      else{u.dead=1;explode((u.x+t.x)/2,(u.y+t.y)/2,powOf(u.U)*(u.up||1),u.U.rad)}
+      if(u.U.keep){u.cd=u.U.keep/g1('rt'+u.U.i)/roadMul(u.U,'rate');burst(u.x,u.y-34,12,FIRE,260,6,1,200);explode(u.x,u.y-14,powOf(u.U)*(u.up||1)*(u.n||1),u.U.rad)} // 噴火: 倒れずに何度も
+      else{u.dead=1;explode((u.x+t.x)/2,(u.y+t.y)/2,powOf(u.U)*(u.up||1)*(u.n||1),u.U.rad)}
       break}
-    if(u.k!==1)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66)t.nib=(t.nib||0)+(u.gold?16:u.k?CFG.nibTank*UP.nib:CFG.nibSmall*u.U.cost)*Math.min(8,UP.castle*UP[HPKEY[u.U.k]])*(u.up||1)*dt; // 通りすがりにタワーを殴る
+    if(u.k!==1)for(const t of S.towers)if(!t.dead&&!t.wait&&Math.hypot(t.x-u.x,t.y-u.y)<66)t.nib=(t.nib||0)+(u.gold?16:u.k?CFG.nibTank*UP.nib:CFG.nibSmall*u.U.cost)*Math.min(8,UP.castle*UP[HPKEY[u.U.k]])*(u.up||1)*(u.n||1)*dt; // 通りすがりにタワーを殴る
     if(u.U.heal&&!u.gold&&(u.cd=(u.cd??.5)-dt)<=0){u.cd=.8;wave(u.x,u.y-8,64,'#7dffce',.5);
       for(const o of S.units)if(!o.dead&&o!==u&&o.hp<o.max&&Math.hypot(o.x-u.x,o.y-u.y)<64){o.hp=Math.min(o.max,o.hp+o.max*u.U.heal*g1('hl7')*roadMul(u.U,'heal')*(u.up||1));if(parts.length<300)burst(o.x,o.y-12,2,['#7dffce','#fff'],60,5,1,60)}}
     if(!u.dead&&u.d>=S.map.len[u.lane])arrive(u);
