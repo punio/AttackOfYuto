@@ -1,0 +1,64 @@
+/* 湖畔を走り抜け */
+:root{--ink:#2b1238;--pink:#ff3d8b;--blue:#38b6ff;--sun:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--sun);color:var(--ink);font:800 16px/1.45 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:4px solid #1477ff;outline-offset:2px}
+h1,h2,.big,.key b,.time,.go,#kuji b,.best{font-family:"Dela Gothic One","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;font-weight:400;line-height:1.15;margin:0}
+#app{height:100%;display:grid;grid-template:"hud hud" auto "stage stage" minmax(0,1fr) "ctl ctl" auto/1fr 1fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{grid-area:hud;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:4px 8px;padding:6px 10px}
+#clock{font-size:24px;font-variant-numeric:tabular-nums;min-width:5.1em}
+#speed{font-size:16px;text-align:right;white-space:nowrap}
+#hud button{border:3px solid var(--ink);background:#fff;border-radius:12px;min-height:44px;padding:0 8px;font-size:13px}
+#gauge{grid-column:1/-1;height:20px;border:3px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;position:relative}
+#dash{position:absolute;inset:0;background:var(--sun);background:linear-gradient(90deg,#ffb41f,#ff7f27);transform-origin:left;transform:scaleX(0)}
+#gauge span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;line-height:1}
+#gauge.on #dash{animation:rush .25s linear infinite alternate}
+@keyframes rush{to{filter:hue-rotate(60deg) brightness(1.3)}}
+#stage{grid-area:stage;position:relative;border-block:4px solid var(--ink);overflow:hidden;background:#8fd0ff}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#combo{position:absolute;right:10px;top:35%;font-size:22px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none}
+#ctl{grid-area:ctl;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px 14px;max-width:900px;width:100%;margin:auto}
+.key{height:clamp(84px,17vh,130px);border:5px solid var(--ink);border-radius:50%/50%;color:var(--ink);box-shadow:0 7px 0 var(--ink);display:grid;place-content:center;touch-action:none}
+.key b{font-size:clamp(20px,6vw,32px)}
+.key b{white-space:nowrap}.key i{font-style:normal}
+.key small{font-size:12px}
+#jmp,.j{background:var(--blue)}#atk,.a{background:var(--pink)}
+.key.on{transform:translateY(5px);box-shadow:0 2px 0 var(--ink);filter:brightness(1.2)}
+.pick .key{animation:nudge .5s infinite alternate}
+@keyframes nudge{to{transform:scale(1.05)}}
+#kuji{position:absolute;inset:auto 8px 6%;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:620px;margin:auto;animation:pop .22s ease-out}
+#kuji p{grid-column:1/-1;margin:0;justify-self:center;background:var(--ink);color:#fff;border-radius:14px;padding:4px 16px}
+#kuji button{border:4px solid var(--ink);border-radius:18px;padding:0 6px 10px;display:grid;gap:3px;justify-items:center;align-content:start;text-align:center;overflow:hidden;background:#fff;box-shadow:0 6px 0 var(--ink)}
+#kuji small{justify-self:stretch;margin:0 -6px 4px;padding:4px;font-size:14px}
+#kuji .j small{background:var(--blue)}#kuji .a small{background:var(--pink)}
+#kuji b{font-size:clamp(17px,4.6vw,24px)}#kuji span{font-size:14px}#kuji i{font-style:normal;font-size:16px;background:var(--sun);border-radius:9px;padding:0 10px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+em{font-style:normal}em.fast{color:#1fd18b}em.late{color:#ff7a8a}
+.panel em.fast{color:#087a4c}.panel em.late{color:#c2003d}
+#over{position:fixed;inset:0;display:grid;overflow:auto;padding:12px;background:#2b123866;z-index:5}
+.panel{margin:auto;width:min(100%,440px);background:#fff;border:5px solid var(--ink);border-radius:24px;padding:18px 16px;display:grid;gap:10px;justify-items:center;text-align:center;box-shadow:0 8px 0 var(--ink)}
+.panel p{margin:0}.panel h1{font-size:clamp(26px,8vw,38px)}.panel h2{font-size:30px}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%}.how li{border:3px solid var(--ink);border-radius:14px;padding:6px}
+.how b{font-size:18px}
+.go{background:var(--sun);border:4px solid var(--ink);border-radius:18px;font-size:24px;padding:10px 34px;box-shadow:0 5px 0 var(--ink)}.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#re{background:#fff;border:3px solid var(--ink);border-radius:14px;min-height:44px;padding:0 20px}
+.panel a{color:inherit;padding:8px 14px}
+.time{font-size:clamp(40px,13vw,58px)}.best{font-size:22px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin:0}dt{font-size:13px}dd{margin:0;font-size:19px}
+.got{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px}.got span{background:#f1ecf5;border-radius:8px;padding:1px 7px}
+/* 横向きのスマホ: ボタンを左右に置き、真ん中で走る */
+@media(max-height:520px) and (orientation:landscape){
+ #app{grid-template:"hud hud hud" auto "jmp stage atk" minmax(0,1fr)/clamp(96px,16vw,150px) minmax(0,1fr) clamp(96px,16vw,150px)}
+ #ctl{display:contents}#jmp{grid-area:jmp}#atk{grid-area:atk}
+ #combo{top:8px}.key i{display:block;font-size:30px}
+ .key{height:min(100% - 16px,170px);align-self:end;margin:0 8px 14px;border-radius:40px;padding:0}.key b{font-size:clamp(15px,2.5vw,20px)}
+ #hud{grid-template-columns:auto minmax(0,1fr) auto auto auto;padding:4px 10px}#gauge{grid-column:2;grid-row:1}
+ #stage{border:4px solid var(--ink);border-bottom:0}
+ .panel{padding:10px 16px;gap:6px;width:min(100%,560px)}.how{grid-template-columns:1fr 1fr}.panel h1{font-size:26px}.time{font-size:36px}
+ #kuji{bottom:8px}#kuji button{gap:0;padding-bottom:6px}#kuji small{margin-bottom:0;padding:2px}
+}
+@media(hover:none){.pc{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

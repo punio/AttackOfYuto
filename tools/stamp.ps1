@@ -17,7 +17,9 @@ function Save-IfChanged($path, $text) {
 }
 $rows = Get-ChildItem "$site\img\*.png" | Sort-Object Name | ForEach-Object { "'$($_.BaseName)':'img/$($_.Name)?v=$(Get-Stamp $_.FullName)'," }
 Save-IfChanged "$site\js\art.js" ("// Made by tools/stamp.ps1. Do not edit.`nconst ART={`n" + ($rows -join "`n") + "`n};`n")
-$page = [IO.File]::ReadAllText("$site\index.html")
-$new = [regex]::Replace($page, '(?<=(?:src|href)=")((?:js|css)/[\w-]+\.(?:js|css))(?:\?v=\w+)?(?=")', [Text.RegularExpressions.MatchEvaluator]{
-  param($m) $m.Groups[1].Value + '?v=' + (Get-Stamp "$site\$($m.Groups[1].Value)") })
-Save-IfChanged "$site\index.html" $new
+foreach ($file in Get-ChildItem "$site\*.html") {
+  $page = [IO.File]::ReadAllText($file.FullName)
+  $new = [regex]::Replace($page, '(?<=(?:src|href)=")((?:js|css|img)/[\w-]+\.(?:js|css|png))(?:\?v=\w+)?(?=")', [Text.RegularExpressions.MatchEvaluator]{
+    param($m) $m.Groups[1].Value + '?v=' + (Get-Stamp "$site\$($m.Groups[1].Value)") })
+  Save-IfChanged $file.FullName $new
+}

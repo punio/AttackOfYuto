@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>進撃のYuto</title>
+<meta name="claude:search" content="攻める側で遊ぶタワーディフェンス(リバースTD)のブラウザゲーム試作。棒人間のYuto、水色の丸いピヨ、青い山のフジさんの9種類からガチャで3体を引き、守りの激しい近道か手薄に見える遠回りを選んで、普通・爆弾・重装の3種を送り込み、45秒以内に城を壊す。舞台はステージ1から名古屋城、5から松本城、10から東京タワーに変わる。ステージごとに強化を1枚選ぶローグライク形式。手描きの棒人間と、ごてごてに飾った悪趣味な強キャラが進む見た目で、PCでもスマホでも遊べる。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
+<link rel="stylesheet" href="css/style.css?v=ce5c4bfdbe">
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <div id="stats"><span class="big" id="lv">ステージ 1</span><span class="big" id="time">45.0</span><span class="big" id="score">0</span><button id="mute">音 ON</button></div>
+  <div class="bar" id="hp"><i></i><b></b></div>
+ </div>
+ <div id="stage"><canvas id="c"></canvas><div id="ov"></div></div>
+ <div id="ctl">
+  <div class="bar" id="mana"><i></i><b></b></div>
+  <div id="btns"></div>
+  <p id="help">キャラのボタンを押すと、マナを全部使って一斉出撃。<br>キーボード：←・→ で道を選ぶ、1・2・3 で出撃、スペースでフィーバー</p>
+ </div>
+</div>
+<script src="js/config.js?v=0983c988f0"></script>
+<script src="js/units.js?v=f53c17a8aa"></script>
+<script src="js/cards.js?v=2eead3c678"></script>
+<script src="js/util.js?v=e9ba93b469"></script>
+<script src="js/map.js?v=3de15f91c6"></script>
+<script src="js/state.js?v=a2ea764cdd"></script>
+<script src="js/sound.js?v=2f7f89c2be"></script>
+<script src="js/effects.js?v=b7f32ffef6"></script>
+<script src="js/battle.js?v=96c1cf2310"></script>
+<script src="js/screens.js?v=16ebbc8990"></script>
+<script src="js/bot.js?v=a89acff4c2"></script>
+<script src="js/art.js?v=93813b9f68"></script>
+<script src="js/pictures.js?v=a6da8f36fb"></script>
+<script src="js/draw.js?v=0d037a2b93"></script>
+<script src="js/input.js?v=169568bdd0"></script>
+<script src="js/main.js?v=5dc3a26d4e"></script>
+</body>
+</html>
